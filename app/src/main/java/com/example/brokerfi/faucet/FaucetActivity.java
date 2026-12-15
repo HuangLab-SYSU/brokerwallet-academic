@@ -79,6 +79,7 @@ public class FaucetActivity extends AppCompatActivity {
                     return;
                 }
                 Toast.makeText(FaucetActivity.this, FaucetActivity.this.getString(R.string.faucet_toast_result)+result, Toast.LENGTH_SHORT).show();
+                loadFaucetRemaining();
             }
         });
     }
@@ -88,12 +89,16 @@ public class FaucetActivity extends AppCompatActivity {
     }
 
     private void loadFaucetRemaining() {
+        tvRules.setText(R.string.activity_faucet_loading);
+        tvRemainingValue.setText("");
+        tvRemainingScale.setText("");
         new Thread(() -> {
             try {
                 byte[] bytes = HTTPUtil.doGet("faucet_remaining", new Object());
                 String json = new String(bytes, "UTF-8");
                 JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
                 if (obj.has("error")) {
+                    showFaucetLoadFailed();
                     return;
                 }
                 double remaining = obj.get("remaining_bkc").getAsDouble();
@@ -104,8 +109,17 @@ public class FaucetActivity extends AppCompatActivity {
                 runOnUiThread(() -> renderFaucetRemaining(remaining, dailyLimit, perIpPerDay, perAddrPerDay, perAddrTotal));
             } catch (Exception e) {
                 e.printStackTrace();
+                showFaucetLoadFailed();
             }
         }).start();
+    }
+
+    private void showFaucetLoadFailed() {
+        runOnUiThread(() -> {
+            tvRules.setText(R.string.activity_faucet_load_failed);
+            tvRemainingValue.setText("");
+            tvRemainingScale.setText("");
+        });
     }
 
     private void renderFaucetRemaining(double remaining, double dailyLimit, int perIpPerDay, int perAddrPerDay, int perAddrTotal) {
