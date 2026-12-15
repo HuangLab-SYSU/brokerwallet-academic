@@ -20,7 +20,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="18dp"
         android:text="@string/token_picker_title"
-        android:textColor="#0F172A"
+        android:textColor="@color/broker_ink"
         android:textSize="22sp"
         android:textStyle="bold" />
 
@@ -29,14 +29,14 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="@string/token_picker_subtitle"
-        android:textColor="#64748B"
+        android:textColor="@color/broker_muted"
         android:textSize="13sp" />
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="16dp"
-        android:background="#F3F4F6" />
+        android:background="@color/broker_hairline" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/token_picker_list"

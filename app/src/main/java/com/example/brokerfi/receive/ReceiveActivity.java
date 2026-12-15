@@ -40,6 +40,8 @@ import android.widget.Toast;
 
 
 import com.example.brokerfi.R;
+import com.example.brokerfi.common.ui.AppToast;
+import com.example.brokerfi.core.blockchain.ChainAddressUtil;
 import com.example.brokerfi.token.TokenItem;
 import com.example.brokerfi.token.TokenPickerDialog;
 import com.example.brokerfi.token.TokenSelection;
@@ -116,12 +118,9 @@ public class ReceiveActivity extends AppCompatActivity {
 
     private void updateAsset() {
         TextView picker = findViewById(R.id.receive_asset_picker);
-        picker.setText(getString(R.string.wallet_asset_picker, asset.getSymbol()));
+        picker.setText(getString(R.string.wallet_asset_picker_network, asset.getSymbol()));
         TextView title = findViewById(R.id.buytitle);
         title.setText(getString(R.string.token_receive_title_format, asset.getSymbol()));
-        TextView hint = findViewById(R.id.textview);
-        hint.setText(asset.isNative() ? getString(R.string.activity_receive_secure_address_tip)
-                : getString(R.string.token_receive_hint_format, asset.getSymbol()));
     }
 
     @Override
@@ -159,7 +158,7 @@ public class ReceiveActivity extends AppCompatActivity {
              addr = SecurityUtil.GetAddress(pk);
         }
 
-        String finalAddr = addr;
+        String finalAddr = ChainAddressUtil.displayAddress(addr);
         vto.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
             @Override
             public void onGlobalLayout() {
@@ -217,7 +216,7 @@ public class ReceiveActivity extends AppCompatActivity {
                 ClipData.Item item = new ClipData.Item(stringtocopy);
                 ClipData clip = new ClipData((CharSequence)null, new String[]{ClipDescription.MIMETYPE_TEXT_PLAIN}, item);
                 clipboard.setPrimaryClip(clip);
-                Toast.makeText(ReceiveActivity.this, R.string.receive_toast_text_copied_to_clipboard, Toast.LENGTH_SHORT).show();
+                AppToast.show(ReceiveActivity.this, R.string.receive_toast_text_copied_to_clipboard);
             }
         });
 
@@ -265,7 +264,7 @@ public class ReceiveActivity extends AppCompatActivity {
                 Bitmap bitmap = encoder.createBitmap(matrix);
                 saveImageToGallery(bitmap);
             } else {
-                Toast.makeText(ReceiveActivity.this, R.string.receive_toast_storage_permission, Toast.LENGTH_SHORT).show();
+                AppToast.show(this, R.string.receive_toast_storage_permission);
             }
         }
     }
@@ -310,7 +309,7 @@ public class ReceiveActivity extends AppCompatActivity {
                 });
             }
 
-            Toast.makeText(ReceiveActivity.this, R.string.receive_toast_image_saved_to_album, Toast.LENGTH_SHORT).show();
+            AppToast.show(this, R.string.receive_toast_image_saved_to_album);
         } catch (IOException e) {
             e.printStackTrace();
         }

@@ -23,4 +23,14 @@
     <color name="token_pill_bg">#FFFFFFFF</color>
     <color name="token_pill_stroke">#E5E7EB</color>
     <color name="token_pill_text">#374151</color>
+
+    <!-- BrokerChain Wallet · 首页设计 tokens -->
+    <color name="broker_red">#E0313F</color>
+    <color name="broker_ink">#0B0B0C</color>
+    <color name="broker_muted">#74747C</color>
+    <color name="broker_secondary">#5F5F67</color>
+    <color name="broker_hairline">#EBEBEE</color>
+    <color name="broker_chip">#F2F2F4</color>
+    <color name="broker_track">#F0F0F2</color>
+    <color name="broker_stroke">#D3D3D9</color>
 </resources>

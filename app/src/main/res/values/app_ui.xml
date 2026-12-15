@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Menu -->
+    <string name="menu_title">MENU</string>
+    <string name="menu_footer_subtitle">Testnet</string>
+    <string name="menu_scan">Scan</string>
+    <string name="nav_wallet">Wallet</string>
+    <string name="nav_ecosystem">Ecosystem</string>
+
+    <!-- Settings -->
+    <string name="setting_language">Language</string>
+    <string name="setting_theme">Theme</string>
+    <string name="setting_preferences">PREFERENCES</string>
+    <string name="setting_about_section">ABOUT</string>
+    <string name="setting_new_message_alerts">New message alerts</string>
+    <string name="setting_language_system">Follow system</string>
+    <string name="setting_language_english">English</string>
+    <string name="setting_language_chinese">简体中文</string>
+    <string name="setting_theme_light">Light</string>
+    <string name="setting_theme_dark">Dark</string>
+    <string name="setting_theme_system">Follow system</string>
+    <string name="setting_theme_not_applied">Theme will be applied in a later update</string>
+    <string name="setting_version_format">BrokerChain Wallet · v%1$s</string>
+
+    <!-- Home -->
+    <string name="home_tokens">Tokens</string>
+    <string name="home_manage">Manage</string>
+    <string name="home_no_activity">No activity yet</string>
+    <string name="home_wrapped_bkc">Wrapped BKC</string>
+    <string name="home_broker_usd">Broker USD</string>
+    <string name="home_brokerfi_subtitle">Stake BKC and earn rewards</string>
+    <string name="home_testnet">BrokerChain Testnet</string>
+    <string name="home_testnet_footer">BrokerChain Testnet · for research and testing</string>
+    <string name="home_agree_prefix">By using, you agree to the </string>
+    <string name="home_received">Received</string>
+    <string name="home_sent">Sent</string>
+    <string name="home_loading_accounts">Loading accounts…</string>
+    <string name="home_legacy_account">Legacy account</string>
+    <string name="home_just_now">just now</string>
+    <string name="home_minutes_ago">%1$d min ago</string>
+    <string name="home_hours_ago">%1$d h ago</string>
+    <string name="home_days_ago">%1$d d ago</string>
+
+    <!-- Ecosystem -->
+    <string name="eco_title">Ecosystem</string>
+    <string name="eco_subtitle">Apps built on BrokerChain</string>
+    <string name="eco_core">CORE</string>
+    <string name="eco_defi_section">DEFI</string>
+    <string name="eco_nft_section">NFT</string>
+    <string name="eco_brokerfi_desc">Stake, lend and earn BKC</string>
+    <string name="eco_faucet">Faucet</string>
+    <string name="eco_faucet_desc">Get test BKC for development</string>
+    <string name="eco_assets_section">ASSETS &amp; GOVERNANCE</string>
+    <string name="eco_nft_desc">Mint and view collectibles</string>
+    <string name="eco_dao">DAO</string>
+    <string name="eco_dao_desc">Proposals, votes and medals</string>
+    <string name="eco_community_section">COMMUNITY</string>
+    <string name="eco_news">News</string>
+    <string name="eco_news_desc">Announcements and notices</string>
+    <string name="eco_community">Community</string>
+    <string name="eco_community_desc">Join the BrokerChain channels</string>
+    <string name="eco_liquidity">Liquidity</string>
+    <string name="eco_liquidity_desc">Provide liquidity and earn fees</string>
+
+    <!-- Send / Receive -->
+    <string name="wallet_asset_picker_network">BrokerChain · %1$s</string>
+    <string name="send_gas_price">Gas Price</string>
+    <string name="send_gwei">Gwei</string>
+    <string name="send_slow">Slow</string>
+    <string name="send_medium">Medium</string>
+    <string name="send_fast">Fast</string>
+    <string name="send_gas_limit">Gas Limit</string>
+    <string name="send_gas_advanced">Advanced</string>
+    <string name="send_gas_warning">Gas limit may be too low, transaction might fail</string>
+    <string name="receive_address_label">Address</string>
+
+    <!-- Account menu -->
+    <string name="account_menu_details">Account details</string>
+    <string name="account_menu_copy">Copy address</string>
+    <string name="account_menu_rename">Rename</string>
+    <string name="account_menu_avatar">Change avatar</string>
+    <string name="account_menu_hide">Hide account</string>
+    <string name="account_menu_show">Show account</string>
+</resources>

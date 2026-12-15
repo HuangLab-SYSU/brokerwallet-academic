@@ -4,107 +4,98 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@android:color/white"
     android:fitsSystemWindows="true"
     tools:context=".send.SendActivity">
 
-    <!-- Top Bar -->
     <include
         layout="@layout/topbar"
         android:id="@+id/action_bar"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Title Section -->
-    <TextView
-        android:id="@+id/tv_title"
+    <!-- 标题 + 右侧资产选择 -->
+    <LinearLayout
+        android:id="@+id/send_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:paddingHorizontal="16dp"
-        android:text="@string/activity_send_send"
-        android:fontFamily="@font/work_sans_black"
-        android:textSize="@dimen/text_size_xlarge"
-        android:textStyle="bold"
-        android:textColor="#000000"
-        app:layout_constraintTop_toBottomOf="@id/action_bar" />
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        app:layout_constraintTop_toBottomOf="@id/action_bar">
 
-    <TextView
-        android:id="@+id/send_asset_picker"
-        style="@style/WalletAssetPicker"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="8dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tv_title" />
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:text="@string/activity_send_send"
+            android:textColor="@color/broker_ink"
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
-    <!-- Description Text -->
-    <TextView
-        android:id="@+id/tv_description"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:paddingHorizontal="16dp"
-        android:text="@string/activity_send_transfer_tip"
-        android:textSize="@dimen/text_size_normal"
-        android:textColor="#000000"
-        app:layout_constraintTop_toBottomOf="@id/send_asset_picker" />
+        <TextView
+            android:id="@+id/send_asset_picker"
+            style="@style/WalletAssetPicker"
+            android:layout_marginStart="12dp" />
+    </LinearLayout>
 
-    <!-- Scrollable Form Area -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll_view"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="16dp"
-        android:paddingHorizontal="16dp"
-        app:layout_constraintTop_toBottomOf="@id/tv_description"
-        app:layout_constraintBottom_toTopOf="@id/btn_send">
+        android:paddingHorizontal="20dp"
+        app:layout_constraintBottom_toTopOf="@id/btn_send"
+        app:layout_constraintTop_toBottomOf="@id/send_header">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingBottom="8dp">
 
-            <!-- Send From Label -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/activity_send_send_from"
-                android:textColor="#000000"
-                android:textSize="@dimen/text_size_normal" />
+                android:textColor="@color/broker_secondary"
+                android:textSize="13sp" />
 
-            <!-- Send From Input -->
             <EditText
                 android:id="@+id/edt_sendfrom"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/edittext_height"
+                android:layout_height="48dp"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/custom_edittext_border"
+                android:background="@drawable/bg_design_input"
+                android:fontFamily="monospace"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
                 android:paddingEnd="16dp"
-                android:paddingBottom="8dp"
-                android:textSize="@dimen/text_size_normal" />
+                android:textColor="@color/broker_ink"
+                android:textSize="13sp" />
 
-            <!-- Send To Label -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="16dp"
                 android:text="@string/activity_send_send_to"
-                android:textColor="#000000"
-                android:textSize="@dimen/text_size_normal" />
+                android:textColor="@color/broker_secondary"
+                android:textSize="13sp" />
 
-            <!-- Send To Input -->
             <EditText
                 android:id="@+id/edt_sendto"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/edittext_height"
+                android:layout_height="48dp"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/custom_edittext_border"
+                android:background="@drawable/bg_design_input"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
                 android:paddingEnd="16dp"
-                android:paddingBottom="8dp"
-                android:textSize="@dimen/text_size_normal" />
+                android:textColor="@color/broker_ink"
+                android:textSize="15sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -123,87 +114,84 @@
                     android:text="@string/token_scan_from_gallery" />
             </LinearLayout>
 
-            <!-- Amount Label -->
             <TextView
                 android:id="@+id/send_amount_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:text="@string/activity_send_amount"
-                android:textColor="#000000"
-                android:textSize="@dimen/text_size_normal" />
+                android:textColor="@color/broker_secondary"
+                android:textSize="13sp" />
 
-            <!-- Amount Input -->
             <EditText
                 android:id="@+id/edt_amount"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/edittext_height"
+                android:layout_height="56dp"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/custom_edittext_border"
+                android:background="@drawable/bg_design_input"
                 android:hint="0.00"
                 android:inputType="numberDecimal"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
                 android:paddingEnd="16dp"
-                android:paddingBottom="8dp"
-                android:textSize="@dimen/text_size_normal" />
+                android:textColor="@color/broker_ink"
+                android:textSize="22sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/send_available_balance"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:textColor="@android:color/black"
+                android:textColor="@color/broker_secondary"
                 android:textSize="13sp" />
 
             <LinearLayout
                 android:id="@+id/send_native_gas"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_design_brokerfi"
+                android:orientation="vertical"
+                android:padding="14dp">
 
-                <!-- Fee Label -->
                 <TextView
                     android:id="@+id/textView"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Gas Price"
-                    android:textColor="#000000"
-                    android:textSize="@dimen/text_size_normal" />
+                    android:text="@string/send_gas_price"
+                    android:textColor="@color/broker_secondary"
+                    android:textSize="13sp" />
 
-                <!-- Gas Price Value Row -->
                 <LinearLayout
                     android:id="@+id/fee_value_row"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <EditText
                         android:id="@+id/edt_fee_value"
-                        android:layout_width="96dp"
-                        android:layout_height="@dimen/edittext_height"
-                        android:background="@drawable/custom_edittext_border"
+                        android:layout_width="88dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_design_input"
                         android:gravity="center"
                         android:inputType="numberDecimal"
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
                         android:text="50"
-                        android:textColor="#000000"
-                        android:textSize="@dimen/text_size_normal" />
+                        android:textColor="@color/broker_ink"
+                        android:textSize="14sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:text="Gwei"
-                        android:textColor="#000000"
-                        android:textSize="@dimen/text_size_normal" />
+                        android:text="@string/send_gwei"
+                        android:textColor="@color/broker_secondary"
+                        android:textSize="13sp" />
                 </LinearLayout>
 
-                <!-- Gas Price Slider -->
                 <SeekBar
                     android:id="@+id/seekbar_fee"
                     android:layout_width="match_parent"
@@ -211,11 +199,10 @@
                     android:layout_marginTop="4dp"
                     android:max="200"
                     android:progress="50"
-                    android:thumb="@drawable/seekbar_thumb_black"
                     android:progressDrawable="@drawable/seekbar_progress_black"
-                    android:splitTrack="false" />
+                    android:splitTrack="false"
+                    android:thumb="@drawable/seekbar_thumb_black" />
 
-                <!-- Slider Labels (clickable presets, positioned at actual Gwei values) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -223,7 +210,6 @@
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp">
 
-                    <!-- spacer: 0 -> Slow (20/200) -->
                     <Space
                         android:layout_width="0dp"
                         android:layout_height="0dp"
@@ -233,13 +219,12 @@
                         android:id="@+id/label_slow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Slow"
-                        android:textColor="#888888"
-                        android:textSize="20sp"
                         android:clickable="true"
-                        android:focusable="true" />
+                        android:focusable="true"
+                        android:text="@string/send_slow"
+                        android:textColor="@color/broker_muted"
+                        android:textSize="11sp" />
 
-                    <!-- spacer: Slow(20) -> Medium(50) = 30/200 -->
                     <Space
                         android:layout_width="0dp"
                         android:layout_height="0dp"
@@ -249,13 +234,12 @@
                         android:id="@+id/label_medium"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Medium"
-                        android:textColor="#888888"
-                        android:textSize="20sp"
                         android:clickable="true"
-                        android:focusable="true" />
+                        android:focusable="true"
+                        android:text="@string/send_medium"
+                        android:textColor="@color/broker_muted"
+                        android:textSize="11sp" />
 
-                    <!-- spacer: Medium(50) -> Fast(100) = 50/200 -->
                     <Space
                         android:layout_width="0dp"
                         android:layout_height="0dp"
@@ -265,137 +249,134 @@
                         android:id="@+id/label_fast"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Fast"
-                        android:textColor="#888888"
-                        android:textSize="20sp"
                         android:clickable="true"
-                        android:focusable="true" />
+                        android:focusable="true"
+                        android:text="@string/send_fast"
+                        android:textColor="@color/broker_muted"
+                        android:textSize="11sp" />
 
-                    <!-- spacer: Fast(100) -> end(200) = 100/200 -->
                     <Space
                         android:layout_width="0dp"
                         android:layout_height="0dp"
                         android:layout_weight="100" />
-
                 </LinearLayout>
 
-                <!-- Gas Limit Label -->
                 <TextView
                     android:id="@+id/textView2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="Gas Limit"
-                    android:textColor="#000000"
-                    android:textSize="@dimen/text_size_normal" />
+                    android:layout_marginTop="14dp"
+                    android:text="@string/send_gas_limit"
+                    android:textColor="@color/broker_secondary"
+                    android:textSize="13sp" />
 
-                <!-- Gas Limit Value Row -->
                 <LinearLayout
                     android:id="@+id/gas_limit_row"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <EditText
                         android:id="@+id/edt_gas_limit"
-                        android:layout_width="96dp"
-                        android:layout_height="@dimen/edittext_height"
-                        android:background="@drawable/custom_edittext_border"
+                        android:layout_width="88dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_design_input"
                         android:enabled="false"
                         android:gravity="center"
                         android:inputType="number"
                         android:text="21000"
-                        android:textColor="#999999"
-                        android:textSize="@dimen/text_size_normal" />
+                        android:textColor="@color/broker_secondary"
+                        android:textSize="14sp" />
 
                     <LinearLayout
                         android:id="@+id/gas_limit_stepper"
                         android:layout_width="wrap_content"
-                        android:layout_height="@dimen/edittext_height"
-                        android:orientation="vertical"
-                        android:visibility="gone"
+                        android:layout_height="44dp"
                         android:layout_marginStart="4dp"
-                        android:layout_marginEnd="8dp">
+                        android:layout_marginEnd="8dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
 
                         <Button
                             android:id="@+id/btn_gas_plus"
                             android:layout_width="32dp"
                             android:layout_height="0dp"
                             android:layout_weight="1"
-                            android:text="+"
-                            android:textSize="14sp"
-                            android:textColor="#000000"
-                            android:background="@drawable/custom_edittext_border"
+                            android:background="@drawable/bg_design_input"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:minHeight="0dp"
                             android:padding="0dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp" />
+                            android:text="+"
+                            android:textColor="@color/broker_ink"
+                            android:textSize="14sp" />
 
                         <Button
                             android:id="@+id/btn_gas_minus"
                             android:layout_width="32dp"
                             android:layout_height="0dp"
                             android:layout_weight="1"
-                            android:text="-"
-                            android:textSize="14sp"
-                            android:textColor="#000000"
-                            android:background="@drawable/custom_edittext_border"
+                            android:background="@drawable/bg_design_input"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:minHeight="0dp"
                             android:padding="0dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp" />
+                            android:text="−"
+                            android:textColor="@color/broker_ink"
+                            android:textSize="14sp" />
                     </LinearLayout>
 
                     <Button
                         android:id="@+id/btn_gas_advanced"
                         android:layout_width="wrap_content"
-                        android:layout_height="@dimen/edittext_height"
-                        android:text="Advanced"
-                        android:textSize="12sp"
-                        android:textColor="#FFFFFF"
-                        android:background="@drawable/custom_button_background"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_design_button_outline"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:minHeight="0dp"
-                        android:paddingStart="12dp"
-                        android:paddingEnd="12dp" />
+                        android:minWidth="0dp"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:stateListAnimator="@null"
+                        android:text="@string/send_gas_advanced"
+                        android:textAllCaps="false"
+                        android:textColor="@color/broker_ink"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
-                <!-- Gas Limit Warning (hidden by default) -->
                 <TextView
                     android:id="@+id/tv_gas_warning"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Gas limit may be too low, transaction might fail"
-                    android:textColor="#FF0000"
-                    android:textSize="12sp"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/send_gas_warning"
+                    android:textColor="@color/broker_red"
+                    android:textSize="11sp"
                     android:visibility="gone" />
             </LinearLayout>
-
         </LinearLayout>
-
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Send Button -->
-    <android.widget.Button
+    <Button
         android:id="@+id/btn_send"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/button_height_large"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="32dp"
+        android:layout_height="52dp"
+        android:layout_marginHorizontal="20dp"
         android:layout_marginBottom="16dp"
-        android:background="@drawable/custom_button_background"
-        android:paddingStart="16dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="8dp"
+        android:background="@drawable/bg_design_action_primary"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minHeight="0dp"
+        android:stateListAnimator="@null"
         android:text="@string/activity_send_send"
         android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:textSize="@dimen/text_size_normal"
+        android:textColor="@android:color/white"
+        android:textSize="15sp"
+        android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

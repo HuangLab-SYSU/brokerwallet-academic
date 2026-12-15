@@ -36,10 +36,20 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.BrokerFi"
         android:requestLegacyExternalStorage="true"
+        android:localeConfig="@xml/locales_config"
         tools:targetApi="31">
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
         <activity
             android:name=".news.AboutActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.BrokerFi.Design" />
         <activity
             android:name=".news.NotificationActivity"
             android:exported="false" />
@@ -71,7 +81,12 @@
             android:theme="@style/zxing_CaptureTheme" />
         <activity
             android:name=".main.MainActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.BrokerFi.Design" />
+        <activity
+            android:name=".main.EcosystemActivity"
+            android:exported="false"
+            android:theme="@style/Theme.BrokerFi.Design" />
         <activity
             android:name=".nft.NFTMainActivity"
             android:exported="false" />
@@ -107,7 +122,8 @@
             android:exported="false" />
         <activity
             android:name=".account.SettingActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.BrokerFi.Design" />
         <activity
             android:name=".account.AddNetworkActivity"
             android:exported="false" />
@@ -119,10 +135,12 @@
             android:exported="false" />
         <activity
             android:name=".send.SendActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.BrokerFi.Design" />
         <activity
             android:name=".receive.ReceiveActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.BrokerFi.Design" />
         <activity
             android:name=".swap.SwapActivity"
             android:exported="false" />
@@ -191,7 +209,8 @@
             android:exported="false" />
         <activity
             android:name=".account.AccountDetailActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:theme="@style/Theme.BrokerFi.Design" />
         <activity
             android:name=".account.ConfirmPasswordActivity"
             android:exported="false" />

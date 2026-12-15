@@ -35,7 +35,7 @@ public class TokenItem {
     public static TokenItem builtInwrappedBkc(String contractAddress) {
         TokenItem item = new TokenItem();
         item.contractAddress = ChainAddressUtil.normalizeAddress(contractAddress);
-        item.name = "wrapped BKC";
+        item.name = "Wrapped BKC";
         item.symbol = wrappedBkcConfig.SYMBOL;
         item.enabled = true;
         item.builtIn = true;

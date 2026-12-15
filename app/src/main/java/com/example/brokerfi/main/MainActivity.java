@@ -1,848 +1,595 @@
 package com.example.brokerfi.main;
 
-
 import static com.example.brokerfi.core.config.ApiConfig.API_NOTIFICATION_NEWS2_USER;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
-
-
 import android.app.AlertDialog;
-
-import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
-
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.SpannableString;
 import android.text.TextUtils;
-import android.text.Spanned;
-import android.text.style.ClickableSpan;
-import android.text.method.LinkMovementMethod;
-import android.text.TextPaint;
-import android.util.Log;
+import android.util.TypedValue;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RelativeLayout;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.widget.NestedScrollView;
+
 import com.example.brokerfi.R;
-import com.example.brokerfi.core.blockchain.BrokerChainLocalRpc;
+import com.example.brokerfi.account.AccountListController;
+import com.example.brokerfi.account.AddAccountActivity;
+import com.example.brokerfi.account.ExportPrivateKeyActivity;
+import com.example.brokerfi.account.GenerateAccountActivity;
+import com.example.brokerfi.brokerfi.AtvActivity;
+import com.example.brokerfi.brokerfi.BrokerActivity;
+import com.example.brokerfi.brokerfi.model.Transaction;
+import com.example.brokerfi.brokerfi.model.TransactionResponse;
+import com.example.brokerfi.core.config.ChainConfig;
 import com.example.brokerfi.core.model.ReturnAccountState;
-import com.example.brokerfi.token.TokenDetailActivity;
+import com.example.brokerfi.core.network.HTTPUtil;
+import com.example.brokerfi.core.security.SecurityUtil;
+import com.example.brokerfi.core.storage.StorageUtil;
+import com.example.brokerfi.core.util.AvatarUtil;
+import com.example.brokerfi.core.util.MyUtil;
 import com.example.brokerfi.main.menu.NavigationHelper;
-import com.example.brokerfi.core.storage.SharedPrefsUtil;
+import com.example.brokerfi.news.NotificationActivity;
+import com.example.brokerfi.notification.update.UpdateReminderCoordinator;
+import com.example.brokerfi.receive.ReceiveActivity;
+import com.example.brokerfi.send.SendActivity;
+import com.example.brokerfi.swap.BrokerSwapActivity;
+import com.example.brokerfi.token.AssetBalanceRow;
+import com.example.brokerfi.token.TokenBalanceCache;
+import com.example.brokerfi.token.TokenDetailActivity;
+import com.example.brokerfi.token.TokenItem;
+import com.example.brokerfi.token.TokenWalletHelper;
+import com.example.brokerfi.token.wrappedbkc.wrappedBkcContractHelper;
+import com.google.gson.Gson;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.File;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.math.BigInteger;
-import android.content.Context;
-import android.content.SharedPreferences;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
+import java.util.Date;
 import java.util.List;
-import java.util.Set;
+import java.util.Locale;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
-import com.example.brokerfi.account.SelectAccountActivity;
-import com.example.brokerfi.brokerfi.BrokerActivity;
-import com.example.brokerfi.core.config.ApiConfig;
-import com.example.brokerfi.core.network.HTTPUtil;
-import com.example.brokerfi.core.security.SecurityUtil;
-import com.example.brokerfi.core.storage.StorageUtil;
-import com.example.brokerfi.core.util.MyUtil;
-import com.example.brokerfi.faucet.FaucetActivity;
-import com.example.brokerfi.medal.MedalRankingActivity;
-import com.example.brokerfi.news.NewsActivity;
-import com.example.brokerfi.news.NotificationActivity;
-import com.example.brokerfi.notification.update.UpdateReminderCoordinator;
-import com.example.brokerfi.nft.model.NFT;
-import com.example.brokerfi.receive.ReceiveActivity;
-import com.example.brokerfi.send.SendActivity;
-import com.example.brokerfi.xc.CommunityActivity;
-import com.example.brokerfi.swap.ConvertActivity;
-import com.example.brokerfi.swap.BrokerLiquidityActivity;
-import com.example.brokerfi.swap.BrokerSwapActivity;
-import com.example.brokerfi.token.AssetBalanceRow;
-import com.example.brokerfi.token.TokenBalanceCache;
-import com.example.brokerfi.token.TokenItem;
-import com.example.brokerfi.token.TokenWalletHelper;
-import com.example.brokerfi.token.wrappedbkc.wrappedBkcContractHelper;
 
-
-
+/**
+ * BrokerChain Wallet 首页（Native Ledger）。
+ *
+ * 结构：账户行 → BKC 余额 → Send/Receive/Swap → BrokerFi → Tokens → Recent → 免责声明。
+ * 账户切换、菜单弹层、通知、更新检查沿用原有逻辑。
+ */
 public class MainActivity extends AppCompatActivity {
-    // For hidden accounts functionality
-    private static final String PREF_HIDDEN_ACCOUNTS = "hidden_accounts";
-    private static final String PREFS_NAME = "MyPrefs";
-    private ImageView menu;
-    private ImageView notificationBtn;
-    private View action_bar;
-    private View buy;
-    private View send;
-    private View swap;
-    private View broker;
-    private View news;
-    private View tokenEntry;
-    // EmulatorDAO functionality commented out
-    // private ImageView medalSystem;
-    private View community;
-    private NavigationHelper navigationHelper;
-    private RelativeLayout sendlist;
-    private AlertDialog disclaimerDialog;
-    private RelativeLayout receivelist;
-    private RelativeLayout activitylist;
-    private RelativeLayout setlist;
-    private RelativeLayout supportlist;
-    private RelativeLayout locklist;
-    private View receive;
-    private View accounts;
-    private View bkcRow;
-    private View wrappedBkcRow;
-    private TokenItem wrappedBkc;
-    private String assetWallet;
-    private TextView accountstate;
-    private TextView tsv_dollar;
-    private volatile boolean flag = false;
+
+    /** 保留给账户创建 / 切换流程使用的标记位。 */
     public static volatile boolean flag2 = true;
 
-    private static final long BALANCE_POLL_MS = 1000L;
-    private final Handler balanceHandler = new Handler(Looper.getMainLooper());
-    private final AtomicBoolean balanceInFlight = new AtomicBoolean(false);
-    private final ExecutorService balanceExecutor = Executors.newSingleThreadExecutor();
-    private volatile boolean balancePollingActive = false;
-    private final Runnable balanceTick = new Runnable() {
-        @Override public void run() {
-            if (isFinishing() || isDestroyed()) return;
-            fetchAccountStatus();
-            balanceHandler.postDelayed(this, BALANCE_POLL_MS);
+    private TextView balanceView;
+    private TextView accountNameView;
+    private TextView accountAddressView;
+    private ImageView accountAvatarView;
+    private ImageView accountArrow;
+    private View accountPanel;
+    private LinearLayout accountListContainer;
+    private AccountListController accountListController;
+    private TextView wbkcBalanceView;
+    private TextView recentEmptyView;
+    private View usdbRow;
+    private View tx1Row;
+    private View tx2Row;
+    private NavigationHelper navigationHelper;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ExecutorService networkExecutor = Executors.newSingleThreadExecutor();
+
+    private volatile boolean stopped = false;
+    private String lastTxWallet;
+    private long lastTxFetch;
+
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            loadBalance();
+            handler.postDelayed(this, 5000L);
         }
     };
-
-    private volatile int position=0;
-
-    public  Spinner accountSpinner;
-//    private TextView balanceTextView;
-
-    @Override
-    protected void onDestroy() {
-        balancePollingActive = false;
-        balanceHandler.removeCallbacksAndMessages(null);
-        balanceExecutor.shutdownNow();
-        super.onDestroy();
-        flag = true;
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main_design);
 
+        balanceView = findViewById(R.id.design_balance);
+        accountNameView = findViewById(R.id.design_account_name);
+        accountAddressView = findViewById(R.id.design_account_address);
+        accountAvatarView = findViewById(R.id.design_account_avatar);
+        accountArrow = findViewById(R.id.design_account_arrow);
+        accountPanel = findViewById(R.id.design_account_panel);
+        accountListContainer = findViewById(R.id.design_account_list);
+        wbkcBalanceView = findViewById(R.id.design_wbkc_balance);
+        recentEmptyView = findViewById(R.id.design_recent_empty);
+        usdbRow = findViewById(R.id.design_usdb_row);
+        tx1Row = findViewById(R.id.design_tx1_row);
+        tx2Row = findViewById(R.id.design_tx2_row);
 
-        setContentView(R.layout.activity_main);
-        intView();
-        intEvent();
-        flag2 = true;
-        accountSpinner = findViewById(R.id.accountSpinner);
+        // 示例代币与示例交易先隐藏，等真实数据回来再显示
+        usdbRow.setVisibility(View.GONE);
+        resetRecent();
 
-        // Save Community token
-        SharedPrefsUtil.init(this);
+        accountListController = new AccountListController(this, accountListContainer,
+                (accountIndex, address) -> {
+                    resetRecent();
+                    bindAccount();
+                    loadBalance();
+                    loadRecentTransactions(true);
+                    collapseAccountPanel();
+                });
 
-
-
-
-
-
-//        balanceTextView = findViewById(R.id.balanceTextView);
-
-        //Save CurrentAccount
-        if (StorageUtil.getCurrentAccount(this) == null) {
-            StorageUtil.saveCurrentAccount(this, "0");
-        }
-
-        accountSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-
-                // Get hidden account list from local
-                String hiddenAccountsStr = getHiddenAccounts();
-                Set<String> hiddenAccounts = new HashSet<>();
-                if (!hiddenAccountsStr.isEmpty()) {
-                    hiddenAccounts.addAll(Arrays.asList(hiddenAccountsStr.split(";")));
-                }
-
-                // Get private keys
-                String account = StorageUtil.getPrivateKey(MainActivity.this);
-                if (account != null) {
-                    String[] split = account.split(";");
-
-                    // Find position and index
-                    int originalIndex = -1;
-                    int visibleCount = 0;
-                    for (int i = 0; i < split.length; i++) {
-                        String address = SecurityUtil.GetAddress(split[i]);
-                        if (!hiddenAccounts.contains(address)) {
-                            if (visibleCount == position) {
-                                originalIndex = i;
-                                break;
-                            }
-                            visibleCount++;
-                        }
-                    }
-
-                    if (originalIndex != -1) {
-                        // Save position and index
-                        MainActivity.this.position = position;
-                        StorageUtil.saveCurrentAccount(MainActivity.this, String.valueOf(originalIndex));
-
-                        String privatekey = split[originalIndex];
-                        if (!TextUtils.equals(assetWallet, SecurityUtil.GetAddress(privatekey))) {
-                            refreshAssetSummary();
-                        }
-                        final int currentOriginalIndex = originalIndex; // Save Index
-
-                        // IsNewPrivateKey？
-                        boolean isOldFormat = !SecurityUtil.isNewPrivateKeyFormat(privatekey);
-
-                        if (isOldFormat) {
-                            // The old account will directly display the upgrade prompt without obtaining the balance and address.
-                            // The main reason is that GetAddrAndBalance lacks an error handling method. In order not to affect other functions, we will handle it like this for the time being.
-                            runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    String currentAccountStr = StorageUtil.getCurrentAccount(MainActivity.this);
-                                    int currentOriginal = (currentAccountStr != null) ? Integer.parseInt(currentAccountStr) : 0;
-
-                                    if (currentOriginalIndex == currentOriginal) {
-                                        updateAccountStatusText("0", "", true);
-                                    }
-                                }
-                            });
-                        } else {
-                            // The new account obtains the balance and address normally.
-                            new Thread(()->{
-                                ReturnAccountState returnAccountState = null;
-                                try {
-                                    returnAccountState=MyUtil.GetAddrAndBalance(privatekey);
-                                    ReturnAccountState finalReturnAccountState = returnAccountState;
-                                    final int reqOriginalIndex = currentOriginalIndex; // Save to final variable for use in lambda.
-                                    runOnUiThread(new Runnable() {
-                                        @Override
-                                        public void run() {
-                                            // Get the origin index
-                                            String currentAccountStr = StorageUtil.getCurrentAccount(MainActivity.this);
-                                            int currentOriginal = (currentAccountStr != null) ? Integer.parseInt(currentAccountStr) : 0;
-
-                                            // Only update the UI when the returned result corresponds to the currently selected account.
-                                            if (finalReturnAccountState !=null && reqOriginalIndex == currentOriginal){
-                                                String balance = finalReturnAccountState.getBalance();
-                                                //Log.d("balance:",balance);调试用
-                                                updateAccountStatusText(balance, SecurityUtil.GetAddress(privatekey), false);
-                                            }
-                                        }
-                                    });
-                                }catch (Exception e){
-                                    e.printStackTrace();
-                                }
-                            }).start();
-                        }
-                    }
-            }
-        }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                // What to do when there is no selection.
-            }
-        });
-//        new Thread(()->{
-//            while (true) {
-//                try {
-//                    Thread.sleep(1000L);
-//                } catch (InterruptedException e) {
-//                    throw new RuntimeException(e);
-//                }
-//                if(flag){
-//                    break;
-//                }
-//                String acc = StorageUtil.getCurrentAccount(this);
-//                try {
-//
-//                    if(acc!=null){
-//                        int i = Integer.parseInt(acc);
-//                        if(accountSpinner.getAdapter() != null && accountSpinner.getAdapter().getCount() > i){
-//                            accountSpinner.setSelection(i);
-//                        }
-//
-//                    }
-//                }catch (Exception e){
-//                    e.printStackTrace();
-//                }
-//
-//
-//            }
-//        }).start();
-
-        new Thread(()->{
-            while (true) {
-                if(flag){
-                    break;
-                }
-                reward();
-                try {
-                    Thread.sleep(5000);
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-        }).start();
-
-
-        new Thread(()->{
-            while (true) {
-                if (flag) {
-                    break;
-                }
-                try {
-                    byte[] bytes = HTTPUtil.doGet2(API_NOTIFICATION_NEWS2_USER, null);
-
-                    //Get the update tip message from database in Server
-                    //FOr Developer:Use the "title" keyword-This can be edited in the database in Server
-
-                    String noticestr = new String(bytes);
-                    JSONObject j = new JSONObject(noticestr);
-                    JSONArray array = (JSONArray) j.get("data");
-                    Integer maxid = 0;
-                    String title = "";
-                    for (int i = 0; i < array.length(); i++) {
-                        JSONObject jsonObject = (JSONObject) array.get(i);
-                        Integer id = (Integer) jsonObject.get("id");
-
-                        if (id>maxid) {
-                            title = jsonObject.getString("title");
-                            maxid = id;
-                        }
-                    }
-                    String currnoticeIdstr = StorageUtil.getNoticeId(this);
-                    Integer currnoticeId=0;
-                    if(currnoticeIdstr != null) {
-                        currnoticeId = Integer.parseInt(currnoticeIdstr);
-                    }
-                    if(currnoticeId < maxid) {
-                        Integer finalMaxid = maxid;
-                        String finalTitle = title;
-                        runOnUiThread(()->{
-                            new AlertDialog.Builder(this)
-                                    .setTitle("")  // title
-                                    .setMessage(getString(R.string.main_message_you_have_a_new_message) + " " + finalTitle + " " + getString(R.string.main_message_please_check_it_out))  // content
-                                    .setPositiveButton(R.string.main_button_ok, new DialogInterface.OnClickListener() {
-                                        @Override
-                                        public void onClick(DialogInterface dialog, int which) {
-                                            StorageUtil.saveNoticeId(MainActivity.this,String.valueOf(finalMaxid));
-                                            Intent intent = new Intent();
-                                            intent.setClass(MainActivity.this, NotificationActivity.class);
-                                            // Navigate
-                                            startActivity(intent);
-                                        }
-                                    })
-                                    .show();
-                        });
-
-
-                    }else {
-
-                    }
-
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-
-
-                try {
-                    Thread.sleep(10000L);
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-
-        }).start();
-
-
-        new Thread(()->{
-            while (true){
-
-                if(flag){
-                    break;
-                }
-//                if (!flag2){
-//                    continue;
-//                }
-//                flag2 = false;
-
-                String account = StorageUtil.getPrivateKey(this);
-                if (account != null) {
-                    String[] split = account.split(";");
-
-                    // Get HiddenAccount list
-                    String hiddenAccountsStr = getHiddenAccounts();
-                    Set<String> hiddenAccounts = new HashSet<>();
-                    if (!hiddenAccountsStr.isEmpty()) {
-                        hiddenAccounts.addAll(Arrays.asList(hiddenAccountsStr.split(";")));
-                    }
-
-                    // Render visible account
-                    List<String> visibleAccountNames = new ArrayList<>();
-                    List<Integer> originalIndices = new ArrayList<>();
-
-                    for (int i = 0; i < split.length; i++) {
-                        String address = SecurityUtil.GetAddress(split[i]);
-                        if (!hiddenAccounts.contains(address)) {
-                            // syh_work_01 replace: nickname first, default name as fallback
-                            // String AccountName = getString(R.string.Account,(i + 1));
-                            String nick = StorageUtil.getAccountNickname(this, address);
-                            String AccountName = (nick != null) ? nick : getString(R.string.Account, (i + 1));
-                            visibleAccountNames.add(AccountName);
-                            originalIndices.add(i); // Save original index of visible accounts
-                        }
-                    }
-
-                    // Save the original index mapping of visible accounts.
-                    final List<Integer> finalOriginalIndices = new ArrayList<>(originalIndices);
-
-                    runOnUiThread(()->{
-                        String[] arr = visibleAccountNames.toArray(new String[0]);
-                        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, arr){
-                            @NonNull
-                            @Override
-                            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-                                View view = super.getView(position, convertView, parent);
-                                TextView textView = (TextView) view;
-                                textView.setTextSize(24);
-                                textView.setTypeface(null, android.graphics.Typeface.BOLD);
-                                textView.setMaxLines(1);
-                                textView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                                return view;
-                            }
-
-                            @Override
-                            public View getDropDownView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-                                View view = super.getDropDownView(position, convertView, parent);
-                                TextView textView = (TextView) view;
-                                textView.setTextSize(15);
-                                return view;
-                            }
-                        };
-                        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-                        accountSpinner.setAdapter(adapter);
-
-                        // Update the position
-                        String currentAccountStr = StorageUtil.getCurrentAccount(MainActivity.this);
-                        if (currentAccountStr != null) {
-                            int currentAccount = Integer.parseInt(currentAccountStr);
-                            int newPosition = finalOriginalIndices.indexOf(currentAccount);
-                            if (newPosition != -1) {
-                                MainActivity.this.position = newPosition;
-                                accountSpinner.setSelection(newPosition, false);
-                            } else if (!finalOriginalIndices.isEmpty()) {
-                                // If isHidden choose the first
-                                MainActivity.this.position = 0;
-                                accountSpinner.setSelection(0, false);
-                                // Update index
-                                StorageUtil.saveCurrentAccount(MainActivity.this, String.valueOf(finalOriginalIndices.get(0)));
-                            }
-                        }
-                    });
-                }
-                try {
-                    Thread.sleep(30000L);
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-
-        }).start();
-
-
-
-        // Set up adapter
-
-        // Set selection listener
-
-
-
+        bindAccount();
+        bindClicks();
+        setupMenu();
         checkForUpdateAfterLogin();
-    }
-
-    private void checkForUpdateAfterLogin() {
-        Intent launchIntent = getIntent();
-        if (!launchIntent.getBooleanExtra(
-                UpdateReminderCoordinator.EXTRA_CHECK_UPDATE_AFTER_LOGIN,
-                false
-        )) {
-            return;
-        }
-
-        launchIntent.removeExtra(UpdateReminderCoordinator.EXTRA_CHECK_UPDATE_AFTER_LOGIN);
-        getWindow().getDecorView().post(() ->
-                UpdateReminderCoordinator.checkAndShow(this)
-        );
-    }
-
-    private void intView() {
-        menu = findViewById(R.id.menu);
-        notificationBtn = findViewById(R.id.notificationBtn);
-        action_bar = findViewById(R.id.action_bar);
-        buy = findViewById(R.id.buy);
-        send = findViewById(R.id.send);
-        swap = findViewById(R.id.swap);
-        broker = findViewById(R.id.broker);
-        accountstate=findViewById(R.id.WTextview);
-        tsv_dollar=findViewById(R.id.tsv_dollar);
-        news = findViewById(R.id.news);
-        tokenEntry = findViewById(R.id.token_entry);
-        bkcRow = findViewById(R.id.home_bkc_row);
-        TextView bkcLabel = bkcRow.findViewById(R.id.asset_row_name);
-        LinearLayout.LayoutParams labelParams = (LinearLayout.LayoutParams) bkcLabel.getLayoutParams();
-        labelParams.width = ViewGroup.LayoutParams.WRAP_CONTENT;
-        labelParams.weight = 0;
-        bkcLabel.setLayoutParams(labelParams);
-        bkcLabel.setTypeface(bkcLabel.getTypeface(), Typeface.BOLD);
-        TextView bkcBalance = bkcRow.findViewById(R.id.asset_row_balance);
-        bkcBalance.setTypeface(bkcBalance.getTypeface(), Typeface.BOLD);
-        bkcBalance.setMaxLines(1);
-        bkcBalance.setEllipsize(TextUtils.TruncateAt.END);
-        wrappedBkcRow = findViewById(R.id.home_wbkc_row);
-        wrappedBkc = TokenItem.builtInwrappedBkc(wrappedBkcContractHelper.resolveContractAddress(this));
-        AssetBalanceRow.show(bkcRow, TokenItem.nativeBkc(), null);
-        AssetBalanceRow.show(wrappedBkcRow, wrappedBkc, null);
-        // EmulatorDAO functionality commented out
-        // medalSystem = findViewById(R.id.medalSystem);
-        receive = findViewById(R.id.receiveicon);
-        accounts = findViewById(R.id.accounts);
-        community = findViewById(R.id.community);
-        //ImageView convertBtn = findViewById(R.id.convertBtn);
-    }
-
-    // Load hidden account status from local storage (SharedPreference).
-    private String getHiddenAccounts() {
-        SharedPreferences settings = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        return settings.getString(PREF_HIDDEN_ACCOUNTS, "");
-    }
-
-    // Save hidden account status to local storage (SharedPreference).
-    private void saveHiddenAccounts(String hiddenAccounts) {
-        SharedPreferences settings = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        SharedPreferences.Editor editor = settings.edit();
-        editor.putString(PREF_HIDDEN_ACCOUNTS, hiddenAccounts);
-        editor.apply();
-    }
-
-    private void intEvent(){
-
-        navigationHelper = new NavigationHelper(menu, action_bar,this,notificationBtn);
-
-        TextView tvDisclaimer = findViewById(R.id.tv_disclaimer);
-
-        setupClickableDisclaimerText(tvDisclaimer);
-
-        accounts.setOnClickListener(view -> {
-            Intent intent = new Intent();
-            intent.setClass(MainActivity.this,SelectAccountActivity.class);
-            // Navigate
-            startActivity(intent);
-        });
-        receive.setOnClickListener(view -> {
-            //IsNewPrivateKeyFormat
-            if (!SecurityUtil.isNewPrivateKeyFormat(StorageUtil.getCurrentPrivatekey(MainActivity.this))) {
-                Toast.makeText(MainActivity.this, R.string.main_toast_receive_old_account, Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            Intent intent = new Intent();
-            intent.setClass(MainActivity.this,ReceiveActivity.class);
-            // Navigate
-            startActivity(intent);
-        });
-
-        buy.setOnClickListener(view -> {
-            if (!SecurityUtil.isNewPrivateKeyFormat(StorageUtil.getCurrentPrivatekey(MainActivity.this))) {
-                Toast.makeText(MainActivity.this, R.string.main_toast_faucet_old_account, Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            Intent intent = new Intent();
-            intent.setClass(MainActivity.this,FaucetActivity.class);
-            // Navigate
-            startActivity(intent);
-        });
-
-        send.setOnClickListener(view -> {
-            if (!SecurityUtil.isNewPrivateKeyFormat(StorageUtil.getCurrentPrivatekey(MainActivity.this))) {
-                Toast.makeText(MainActivity.this, R.string.main_toast_send_old_account, Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            Intent intent = new Intent();
-            intent.setClass(MainActivity.this,SendActivity.class);
-            // Navigate
-            startActivity(intent);
-        });
-
-        swap.setOnClickListener(view -> {
-            if (!SecurityUtil.isNewPrivateKeyFormat(StorageUtil.getCurrentPrivatekey(MainActivity.this))) {
-                Toast.makeText(MainActivity.this, R.string.main_toast_swap_old_account, Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            Intent intent = new Intent();
-            intent.setClass(MainActivity.this, BrokerSwapActivity.class);
-            // Navigate
-            startActivity(intent);
-        });
-
-        broker.setOnClickListener(view -> {
-            if (!SecurityUtil.isNewPrivateKeyFormat(StorageUtil.getCurrentPrivatekey(MainActivity.this))) {
-                Toast.makeText(MainActivity.this, R.string.main_toast_broker_old_account, Toast.LENGTH_SHORT).show();
-                return;
-            }
-
-            Intent intent = new Intent();
-            intent.setClass(MainActivity.this,BrokerActivity.class);
-            // Navigate
-            startActivity(intent);
-        });
-        news.setOnClickListener(view -> {
-            Intent intent = new Intent();
-            intent.setClass(MainActivity.this,NewsActivity.class);
-            // Navigate
-            startActivity(intent);
-        });
-
-        // EmulatorDAO functionality commented out
-        /*
-        medalSystem.setOnClickListener(view -> {
-            Intent intent = new Intent();
-            intent.setClass(MainActivity.this,MedalRankingActivity.class);
-            startActivity(intent);
-        });
-        */
-
-        community.setOnClickListener(view -> {
-            Intent intent = new Intent();
-            intent.setClass(MainActivity.this,CommunityActivity.class);
-            startActivity(intent);
-        });
-
-        View.OnClickListener tokenEntryClickListener = view -> {
-            Intent intent = new Intent();
-            intent.setClass(MainActivity.this, TokenDetailActivity.class);
-            startActivity(intent);
-        };
-        tokenEntry.setOnClickListener(tokenEntryClickListener);
-        findViewById(R.id.home_liquidity).setOnClickListener(view -> {
-            if (!SecurityUtil.isNewPrivateKeyFormat(StorageUtil.getCurrentPrivatekey(this))) {
-                Toast.makeText(this, R.string.main_toast_swap_old_account, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            startActivity(new Intent(this, BrokerLiquidityActivity.class));
-        });
-
-        //findViewById(R.id.convertBtn).setOnClickListener(view -> {
-            //Intent intent = new Intent();
-            //intent.setClass(MainActivity.this,ConvertActivity.class);
-            //startActivity(intent);
-        //});
-    }
-
-    private void fetchAccountStatus() {
-        String account = StorageUtil.getPrivateKey(this);
-        String acc = StorageUtil.getCurrentAccount(this);
-        int originalIndex;
-        if (acc == null){
-            originalIndex=0;
-        }else {
-            originalIndex = Integer.parseInt(acc);// Get original index
-        }
-
-        //Is the account hidden?
-        String hiddenAccountsStr = getHiddenAccounts();
-        Set<String> hiddenAccounts = new HashSet<>();
-        if (!hiddenAccountsStr.isEmpty()) {
-            hiddenAccounts.addAll(Arrays.asList(hiddenAccountsStr.split(";")));
-        }
-
-        if (account != null) {
-            String[] split = account.split(";");
-            if (originalIndex < split.length) {
-                String address = SecurityUtil.GetAddress(split[originalIndex]);
-                // Only refresh the status when the account is not hidden.
-                if (!hiddenAccounts.contains(address)) {
-                    String privatekey = split[originalIndex];
-                    final int currentOriginalIndex = originalIndex;
-
-                    // IsOldFormat？
-                    boolean isOldFormat = !SecurityUtil.isNewPrivateKeyFormat(privatekey);
-
-                    if (isOldFormat) {
-                        // Just Show the updated tip to the old account(tentative plan)
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                String acc = StorageUtil.getCurrentAccount(MainActivity.this);
-                                int currentAccountPos = (acc == null) ? 0 : Integer.parseInt(acc);
-                                if (currentOriginalIndex == currentAccountPos) {
-                                    updateAccountStatusText("0", "", true);
-                                }
-                            }
-                        });
-                    } else {
-                        // One in-flight balance request at a time. A new poll is skipped
-                        // while the previous request is still running.
-                        if (!balanceInFlight.compareAndSet(false, true)) {
-                            return;
-                        }
-                        final int reqOriginalIndex = currentOriginalIndex;
-                        final String reqAddress = address;
-                        try {
-                            balanceExecutor.execute(() -> {
-                                try {
-                                    String result = BrokerChainLocalRpc.jsonRpc(
-                                            "eth_getBalance",
-                                            Arrays.asList("0x" + reqAddress, "latest"));
-                                    if (TextUtils.isEmpty(result) || !result.startsWith("0x")) {
-                                        return;
-                                    }
-                                    BigInteger wei = new BigInteger(result.substring(2), 16);
-                                    String balance = new BigDecimal(wei, 18)
-                                            .stripTrailingZeros().toPlainString();
-                                    runOnUiThread(() -> {
-                                        if (isFinishing() || isDestroyed() || !balancePollingActive) {
-                                            return;
-                                        }
-                                        String currentAccount = StorageUtil.getCurrentAccount(MainActivity.this);
-                                        int currentAccountPos = (currentAccount == null) ? 0 : Integer.parseInt(currentAccount);
-                                        if (reqOriginalIndex == currentAccountPos) {
-                                            boolean debuggable =
-                                                    (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-                                            if (debuggable) {
-                                                Log.d("balance:", balance);
-                                            }
-                                            updateAccountStatusText(balance, reqAddress, false);
-                                        }
-                                    });
-                                } catch (Exception e) {
-                                    Log.w("balance", "standard RPC balance query failed", e);
-                                } finally {
-                                    balanceInFlight.set(false);
-                                }
-                            });
-                        } catch (Exception e) {
-                            balanceInFlight.set(false);
-                            Log.w("balance", "balance worker rejected", e);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    private void reward() {
-        String account = StorageUtil.getPrivateKey(this);
-        String acc = StorageUtil.getCurrentAccount(this);
-        int originalIndex;
-        if (acc == null){
-            originalIndex=0;
-        }else {
-            originalIndex = Integer.parseInt(acc);
-        }
-
-        String hiddenAccountsStr = getHiddenAccounts();
-        Set<String> hiddenAccounts = new HashSet<>();
-        if (!hiddenAccountsStr.isEmpty()) {
-            hiddenAccounts.addAll(Arrays.asList(hiddenAccountsStr.split(";")));
-        }
-
-        if (account != null) {
-            String[] split = account.split(";");
-            if (originalIndex < split.length) {
-                String address = SecurityUtil.GetAddress(split[originalIndex]);
-                // Only refresh the status when the account is not hidden.
-                if (!hiddenAccounts.contains(address)) {
-                    String privatekey = split[originalIndex];
-
-                    new Thread(()->{
-                        try {
-                          MyUtil.Getreward(privatekey);
-                        }catch (Exception e){
-                            e.printStackTrace();
-                        }
-                    }).start();
-                }
-            }
-        }
+        startNotificationPolling();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        refreshAssetSummary();
-        balancePollingActive = true;
-        balanceHandler.removeCallbacks(balanceTick);
-        balanceHandler.post(balanceTick);
+        bindAccount();
+        if (accountPanel.getVisibility() == View.VISIBLE && accountListController != null) {
+            accountListController.refresh();
+        }
+        handler.removeCallbacks(tick);
+        handler.post(tick);
+        loadRecentTransactions(false);
     }
 
     @Override
     protected void onPause() {
-        balancePollingActive = false;
-        balanceHandler.removeCallbacks(balanceTick);
+        handler.removeCallbacks(tick);
         super.onPause();
     }
 
-    private void refreshAssetSummary() {
-        String key = TokenWalletHelper.getCurrentPrivateKey(this);
-        boolean validAccount = key != null && SecurityUtil.isNewPrivateKeyFormat(key);
-        String wallet = validAccount ? SecurityUtil.GetAddress(key) : null;
-        boolean accountChanged = !TextUtils.equals(assetWallet, wallet);
-        assetWallet = wallet;
-        if (accountChanged || !validAccount) {
-            AssetBalanceRow.show(bkcRow, TokenItem.nativeBkc(),
-                    validAccount ? AssetBalanceRow.cachedBalance(this, wallet, TokenItem.nativeBkc()) : null);
+    @Override
+    protected void onDestroy() {
+        stopped = true;
+        handler.removeCallbacksAndMessages(null);
+        executor.shutdownNow();
+        networkExecutor.shutdownNow();
+        if (accountListController != null) {
+            accountListController.destroy();
         }
-        if (!validAccount) {
-            AssetBalanceRow.show(wrappedBkcRow, wrappedBkc, null);
-            return;
-        }
-        accountstate.setVisibility(View.GONE);
-        tsv_dollar.setTextColor(Color.BLACK);
-        tsv_dollar.setText(getString(R.string.home_account_address, shortAddress(wallet)));
-        showWrappedBkcBalance(wallet);
-        TokenBalanceCache.prefetchTokenBalance(getApplicationContext(),
-                wrappedBkc.getContractAddress(), true, () -> runOnUiThread(() -> {
-                    if (!isDestroyed() && wallet.equals(assetWallet)) {
-                        showWrappedBkcBalance(wallet);
-                    }
-                }));
+        super.onDestroy();
     }
 
-    private void showWrappedBkcBalance(String wallet) {
-        AssetBalanceRow.show(wrappedBkcRow, wrappedBkc,
-                AssetBalanceRow.cachedBalance(this, wallet, wrappedBkc));
+    private void resetRecent() {
+        tx1Row.setVisibility(View.GONE);
+        tx2Row.setVisibility(View.GONE);
+        recentEmptyView.setVisibility(View.VISIBLE);
+    }
+
+    // ---------------------------------------------------------------- 账户与余额
+
+    private void bindAccount() {
+        String key = TokenWalletHelper.getCurrentPrivateKey(this);
+        if (key == null) {
+            accountNameView.setText(R.string.activity_main_add_account_first);
+            accountAddressView.setText(R.string.activity_main_add_account_tip);
+            accountAvatarView.setImageResource(R.drawable.ic_design_avatar);
+            balanceView.setText("0");
+            wbkcBalanceView.setText("—");
+            return;
+        }
+        if (!SecurityUtil.isNewPrivateKeyFormat(key)) {
+            accountNameView.setText(R.string.home_legacy_account);
+            accountAddressView.setText(R.string.activity_main_old_account_required);
+            accountAvatarView.setImageResource(R.drawable.ic_design_avatar);
+            balanceView.setText("0");
+            wbkcBalanceView.setText("—");
+            return;
+        }
+
+        String address = SecurityUtil.GetAddress(key);
+        int originalIndex = 0;
+        String currentAccount = StorageUtil.getCurrentAccount(this);
+        if (!TextUtils.isEmpty(currentAccount)) {
+            try {
+                originalIndex = Integer.parseInt(currentAccount);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        String nickname = StorageUtil.getAccountNickname(this, address);
+        String displayName = TextUtils.isEmpty(nickname)
+                ? getString(R.string.Account, originalIndex + 1)
+                : nickname;
+        accountNameView.setText(displayName);
+        accountAddressView.setText(shortAddress(address));
+
+        int avatarPx = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 32,
+                getResources().getDisplayMetrics());
+        accountAvatarView.setImageBitmap(AvatarUtil.loadAvatar(this, address, avatarPx));
+
+        setAmount(balanceView, AssetBalanceRow.cachedBalance(
+                this, address, TokenItem.nativeBkc()));
+
+        final TokenItem wrapped = TokenItem.builtInwrappedBkc(
+                wrappedBkcContractHelper.resolveContractAddress(this));
+        String wrappedCached = AssetBalanceRow.cachedBalance(this, address, wrapped);
+        if (TextUtils.isEmpty(wrappedCached)) {
+            wbkcBalanceView.setText("—");
+            TokenBalanceCache.prefetchTokenBalance(getApplicationContext(),
+                    wrapped.getContractAddress(), true, () -> runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        String refreshed = AssetBalanceRow.cachedBalance(
+                                MainActivity.this, address, wrapped);
+                        if (!TextUtils.isEmpty(refreshed)) {
+                            wbkcBalanceView.setText(refreshed);
+                        }
+                    }));
+        } else {
+            wbkcBalanceView.setText(wrappedCached);
+        }
+    }
+
+    private void loadBalance() {
+        try {
+            executor.execute(() -> {
+                String key = TokenWalletHelper.getCurrentPrivateKey(MainActivity.this);
+                if (key == null || !SecurityUtil.isNewPrivateKeyFormat(key)) {
+                    return;
+                }
+                try {
+                    ReturnAccountState state = MyUtil.GetAddrAndBalance(key);
+                    if (state == null) {
+                        return;
+                    }
+                    final String balance = state.getBalance();
+                    final String address = state.getAccountAddr();
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        String current = TokenWalletHelper.getWalletAddress(MainActivity.this);
+                        if (!TextUtils.isEmpty(address) && !TextUtils.isEmpty(current)
+                                && !TextUtils.equals(address, current)) {
+                            bindAccount();
+                            return;
+                        }
+                        setAmount(balanceView, balance);
+                        cacheNativeBalance(address, balance);
+                    });
+                } catch (Exception ignored) {
+                }
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void cacheNativeBalance(String address, String balance) {
+        if (TextUtils.isEmpty(address) || TextUtils.isEmpty(balance)) {
+            return;
+        }
+        try {
+            TokenItem nativeAsset = TokenItem.nativeBkc();
+            BigInteger units = new BigDecimal(balance)
+                    .movePointRight(nativeAsset.getDecimals())
+                    .toBigIntegerExact();
+            TokenBalanceCache.storeAssetBalance(this, address, nativeAsset, units);
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ---------------------------------------------------------------- 最近交易
+
+    private void loadRecentTransactions(boolean force) {
+        String wallet = TokenWalletHelper.getWalletAddress(this);
+        if (TextUtils.isEmpty(wallet)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (!force && TextUtils.equals(wallet, lastTxWallet)
+                && now - lastTxFetch < 15000L) {
+            return;
+        }
+        lastTxWallet = wallet;
+        lastTxFetch = now;
+
+        final String address = wallet;
+        try {
+            networkExecutor.execute(() -> {
+                List<Transaction> result = new ArrayList<>();
+                try {
+                    String fullUrl = ChainConfig.getGetTx2AccountUrl(address);
+                    HttpURLConnection connection =
+                            (HttpURLConnection) new URL(fullUrl).openConnection();
+                    connection.setRequestMethod("GET");
+                    connection.setConnectTimeout(10000);
+                    connection.setReadTimeout(10000);
+                    connection.setRequestProperty("Accept", "application/json");
+                    int code = connection.getResponseCode();
+                    if (code == HttpURLConnection.HTTP_OK) {
+                        InputStream input = connection.getInputStream();
+                        BufferedReader reader =
+                                new BufferedReader(new InputStreamReader(input));
+                        StringBuilder builder = new StringBuilder();
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            builder.append(line);
+                        }
+                        reader.close();
+                        input.close();
+
+                        TransactionResponse response = new Gson().fromJson(
+                                builder.toString(), TransactionResponse.class);
+                        if (response != null && response.getData() != null) {
+                            String mine = address.toLowerCase(Locale.US);
+                            for (Transaction tx : response.getData()) {
+                                if (tx == null) {
+                                    continue;
+                                }
+                                String from = tx.getFrom() == null
+                                        ? "" : tx.getFrom().toLowerCase(Locale.US);
+                                String to = tx.getTo() == null
+                                        ? "" : tx.getTo().toLowerCase(Locale.US);
+                                if (from.equals(mine) || to.equals(mine)
+                                        || from.equals("faucet")) {
+                                    result.add(tx);
+                                    if (result.size() == 2) {
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    connection.disconnect();
+                } catch (Exception ignored) {
+                }
+
+                final List<Transaction> finalResult = result;
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        renderRecent(finalResult, address);
+                    }
+                });
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void renderRecent(List<Transaction> transactions, String wallet) {
+        if (transactions == null || transactions.isEmpty()) {
+            tx1Row.setVisibility(View.GONE);
+            tx2Row.setVisibility(View.GONE);
+            recentEmptyView.setVisibility(View.VISIBLE);
+            return;
+        }
+        recentEmptyView.setVisibility(View.GONE);
+        bindTxRow(true, transactions.get(0), wallet);
+        if (transactions.size() > 1) {
+            bindTxRow(false, transactions.get(1), wallet);
+        } else {
+            tx2Row.setVisibility(View.GONE);
+        }
+    }
+
+    private void bindTxRow(boolean first, Transaction tx, String wallet) {
+        View row = findViewById(first ? R.id.design_tx1_row : R.id.design_tx2_row);
+        ImageView icon = findViewById(first ? R.id.design_tx1_icon : R.id.design_tx2_icon);
+        TextView title = findViewById(first ? R.id.design_tx1_title : R.id.design_tx2_title);
+        TextView subtitle = findViewById(first ? R.id.design_tx1_sub : R.id.design_tx2_sub);
+        TextView amount = findViewById(first ? R.id.design_tx1_amount : R.id.design_tx2_amount);
+
+        String mine = wallet.toLowerCase(Locale.US);
+        String from = tx.getFrom() == null ? "" : tx.getFrom().toLowerCase(Locale.US);
+        String to = tx.getTo() == null ? "" : tx.getTo().toLowerCase(Locale.US);
+
+        boolean sent = from.equals(mine);
+        boolean received = !sent && (to.equals(mine) || from.equals("faucet"));
+        if (!sent && !received) {
+            row.setVisibility(View.GONE);
+            return;
+        }
+
+        String counterparty = sent ? tx.getTo() : tx.getFrom();
+        if (counterparty == null) {
+            counterparty = "";
+        }
+        if (counterparty.equalsIgnoreCase("faucet")) {
+            counterparty = getString(R.string.eco_faucet);
+        } else if (!counterparty.isEmpty()) {
+            counterparty = shortAddress(counterparty);
+        }
+
+        String when = relativeTime(tx.getTimestamp());
+        String subtitleText = counterparty.isEmpty()
+                ? when
+                : (when.isEmpty() ? counterparty : counterparty + " · " + when);
+
+        title.setText(received ? R.string.home_received : R.string.home_sent);
+        subtitle.setText(subtitleText);
+        amount.setText((received ? "+ " : "− ") + formatBkc(tx.getValue()));
+        icon.setImageResource(received
+                ? R.drawable.ic_design_receive
+                : R.drawable.ic_design_send);
+        icon.setColorFilter(getResources().getColor(R.color.broker_ink));
+        row.setVisibility(View.VISIBLE);
+    }
+
+    // ---------------------------------------------------------------- 菜单与通知
+
+    private void setupMenu() {
+        ImageView menuView = findViewById(R.id.design_menu);
+        ImageView noticeView = findViewById(R.id.design_notification);
+        View actionBar = findViewById(R.id.action_bar);
+        navigationHelper = new NavigationHelper(menuView, actionBar, this, noticeView, false);
+    }
+
+    private void checkForUpdateAfterLogin() {
+        Intent launchIntent = getIntent();
+        if (!launchIntent.getBooleanExtra(
+                UpdateReminderCoordinator.EXTRA_CHECK_UPDATE_AFTER_LOGIN, false)) {
+            return;
+        }
+        launchIntent.removeExtra(UpdateReminderCoordinator.EXTRA_CHECK_UPDATE_AFTER_LOGIN);
+        getWindow().getDecorView().post(() ->
+                UpdateReminderCoordinator.checkAndShow(this));
+    }
+
+    private void startNotificationPolling() {
+        new Thread(() -> {
+            while (!stopped) {
+                boolean alertsEnabled = getSharedPreferences("app_settings", MODE_PRIVATE)
+                        .getBoolean("notify_new_messages", true);
+                if (!alertsEnabled) {
+                    try {
+                        Thread.sleep(10000L);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                    continue;
+                }
+                try {
+                    byte[] bytes = HTTPUtil.doGet2(API_NOTIFICATION_NEWS2_USER, null);
+                    String noticeString = new String(bytes);
+                    JSONObject json = new JSONObject(noticeString);
+                    JSONArray array = (JSONArray) json.get("data");
+                    Integer maxId = 0;
+                    String title = "";
+                    for (int i = 0; i < array.length(); i++) {
+                        JSONObject item = (JSONObject) array.get(i);
+                        Integer id = (Integer) item.get("id");
+                        if (id > maxId) {
+                            title = item.getString("title");
+                            maxId = id;
+                        }
+                    }
+                    String currentIdString = StorageUtil.getNoticeId(this);
+                    Integer currentId = 0;
+                    if (currentIdString != null) {
+                        currentId = Integer.parseInt(currentIdString);
+                    }
+                    if (currentId < maxId) {
+                        final Integer finalMaxId = maxId;
+                        final String finalTitle = title;
+                        runOnUiThread(() -> new AlertDialog.Builder(this)
+                                .setTitle("")
+                                .setMessage(getString(R.string.main_message_you_have_a_new_message)
+                                        + " " + finalTitle + " "
+                                        + getString(R.string.main_message_please_check_it_out))
+                                .setPositiveButton(R.string.main_button_ok, (dialog, which) -> {
+                                    StorageUtil.saveNoticeId(
+                                            MainActivity.this, String.valueOf(finalMaxId));
+                                    startActivity(new Intent(
+                                            MainActivity.this, NotificationActivity.class));
+                                })
+                                .show());
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                try {
+                    Thread.sleep(10000L);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        }).start();
+    }
+
+    // ---------------------------------------------------------------- 格式化
+
+    private String formatBkc(String weiRaw) {
+        if (TextUtils.isEmpty(weiRaw)) {
+            return "0";
+        }
+        try {
+            BigDecimal bkc = new BigDecimal(weiRaw.trim())
+                    .movePointLeft(18)
+                    .stripTrailingZeros();
+            if (bkc.scale() < 0) {
+                bkc = bkc.setScale(0);
+            }
+            return new DecimalFormat("#,##0.######").format(bkc);
+        } catch (Exception e) {
+            return "0";
+        }
+    }
+
+    private String relativeTime(String timestamp) {
+        if (TextUtils.isEmpty(timestamp)) {
+            return "";
+        }
+        Date date = parseDate(timestamp);
+        if (date == null) {
+            return "";
+        }
+        long diff = System.currentTimeMillis() - date.getTime();
+        if (diff < 60000L) {
+            return getString(R.string.home_just_now);
+        }
+        if (diff < 3600000L) {
+            return getString(R.string.home_minutes_ago, diff / 60000L);
+        }
+        if (diff < 86400000L) {
+            return getString(R.string.home_hours_ago, diff / 3600000L);
+        }
+        if (diff < 604800000L) {
+            return getString(R.string.home_days_ago, diff / 86400000L);
+        }
+        return new SimpleDateFormat("MM/dd", Locale.US).format(date);
+    }
+
+    private Date parseDate(String timestamp) {
+        String[] patterns = {
+                "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"
+        };
+        for (String pattern : patterns) {
+            try {
+                SimpleDateFormat format = new SimpleDateFormat(pattern, Locale.US);
+                format.setTimeZone(TimeZone.getTimeZone("UTC"));
+                return format.parse(timestamp);
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
+    }
+
+    private void setAmount(TextView view, String raw) {
+        if (TextUtils.isEmpty(raw)) {
+            // 首次加载、还没有缓存时显示占位，避免把"未加载"误读成 0 余额
+            view.setText("—");
+            return;
+        }
+        try {
+            BigDecimal value = new BigDecimal(raw.trim());
+            view.setText(new DecimalFormat("#,##0.######").format(value));
+        } catch (Exception e) {
+            view.setText(raw);
+        }
     }
 
     private String shortAddress(String address) {
@@ -852,109 +599,162 @@ public class MainActivity extends AppCompatActivity {
                 : full;
     }
 
-    private void updateAccountStatusText(String balance, String address, boolean isOldFormat) {
-        if (isOldFormat) {
-            accountstate.setVisibility(View.VISIBLE);
-            accountstate.setText(R.string.Old_Account_Warning_MainPage_FirstLine);
-            tsv_dollar.setTextColor(Color.RED);
-            tsv_dollar.setText(R.string.Old_Account_Warning_MainPage_SecondLine);
+    // ---------------------------------------------------------------- 交互
+
+    private void toggleAccountPanel() {
+        if (accountPanel.getVisibility() == View.VISIBLE) {
+            collapseAccountPanel();
             return;
         }
-        if (!TextUtils.equals(address, TokenWalletHelper.getWalletAddress(this))) return;
-        accountstate.setVisibility(View.GONE);
-        tsv_dollar.setTextColor(Color.BLACK);
-        if (!TextUtils.isEmpty(address)) {
-            tsv_dollar.setText(getString(R.string.home_account_address, shortAddress(address)));
+
+        accountPanel.setVisibility(View.VISIBLE);
+        accountPanel.setAlpha(0f);
+        float offset = 12f * getResources().getDisplayMetrics().density;
+        accountPanel.setTranslationY(-offset);
+        accountPanel.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(180L)
+                .start();
+        accountArrow.animate()
+                .rotation(90f)
+                .setDuration(180L)
+                .start();
+
+        accountListController.refresh();
+    }
+
+    private void collapseAccountPanel() {
+        if (accountPanel.getVisibility() != View.VISIBLE) {
+            return;
         }
-        TokenItem nativeAsset = TokenItem.nativeBkc();
-        if (!TextUtils.isEmpty(balance) && !TextUtils.isEmpty(address)) {
-            try {
-                BigDecimal amount = new BigDecimal(balance);
-                BigInteger units = amount.movePointRight(nativeAsset.getDecimals()).toBigIntegerExact();
-                TokenBalanceCache.storeAssetBalance(this, address, nativeAsset, units);
-                balance = amount.stripTrailingZeros().toPlainString();
-            } catch (IllegalArgumentException | ArithmeticException ignored) {
-                // Keep the display response when it cannot be converted to chain units.
+        bindAccount();
+        accountArrow.animate()
+                .rotation(0f)
+                .setDuration(180L)
+                .start();
+
+        float offset = 12f * getResources().getDisplayMetrics().density;
+        accountPanel.animate()
+                .alpha(0f)
+                .translationY(-offset)
+                .setDuration(160L)
+                .withEndAction(() -> {
+                    accountPanel.setVisibility(View.GONE);
+                    accountPanel.setAlpha(1f);
+                    accountPanel.setTranslationY(0f);
+                })
+                .start();
+    }
+
+    private void bindClicks() {
+        findViewById(R.id.design_topbar_logo).setOnClickListener(view -> {
+            if (accountPanel.getVisibility() == View.VISIBLE) {
+                collapseAccountPanel();
+            } else {
+                NestedScrollView scroll = findViewById(R.id.design_home_scroll);
+                if (scroll != null) {
+                    scroll.smoothScrollTo(0, 0);
+                }
             }
-        }
-        AssetBalanceRow.show(bkcRow, nativeAsset, balance);
+        });
+
+        findViewById(R.id.design_account_arrow_touch).setOnClickListener(view ->
+                toggleAccountPanel());
+
+        findViewById(R.id.design_import_account).setOnClickListener(view ->
+                startActivity(new Intent(this, AddAccountActivity.class)));
+
+        findViewById(R.id.design_generate_account).setOnClickListener(view ->
+                startActivity(new Intent(this, GenerateAccountActivity.class)));
+
+        findViewById(R.id.design_export_key).setOnClickListener(view ->
+                startActivity(new Intent(this, ExportPrivateKeyActivity.class)));
+
+        findViewById(R.id.design_action_send).setOnClickListener(view -> {
+            if (!SecurityUtil.isNewPrivateKeyFormat(
+                    StorageUtil.getCurrentPrivatekey(MainActivity.this))) {
+                Toast.makeText(this, R.string.main_toast_send_old_account,
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(new Intent(this, SendActivity.class));
+        });
+
+        findViewById(R.id.design_action_receive).setOnClickListener(view -> {
+            if (!SecurityUtil.isNewPrivateKeyFormat(
+                    StorageUtil.getCurrentPrivatekey(MainActivity.this))) {
+                Toast.makeText(this, R.string.main_toast_receive_old_account,
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(new Intent(this, ReceiveActivity.class));
+        });
+
+        findViewById(R.id.design_action_swap).setOnClickListener(view -> {
+            if (!SecurityUtil.isNewPrivateKeyFormat(
+                    StorageUtil.getCurrentPrivatekey(MainActivity.this))) {
+                Toast.makeText(this, R.string.main_toast_swap_old_account,
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(new Intent(this, BrokerSwapActivity.class));
+        });
+
+        findViewById(R.id.design_brokerfi_entry).setOnClickListener(view -> {
+            if (!SecurityUtil.isNewPrivateKeyFormat(
+                    StorageUtil.getCurrentPrivatekey(MainActivity.this))) {
+                Toast.makeText(this, R.string.main_toast_broker_old_account,
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(new Intent(this, BrokerActivity.class));
+        });
+
+        findViewById(R.id.design_manage_tokens).setOnClickListener(view ->
+                startActivity(new Intent(this, TokenDetailActivity.class)));
+
+        findViewById(R.id.design_view_all).setOnClickListener(view ->
+                startActivity(new Intent(this, AtvActivity.class)));
+
+        findViewById(R.id.design_tab_ecosystem).setOnClickListener(view ->
+                startActivity(new Intent(this, EcosystemActivity.class)));
+
+        findViewById(R.id.design_tab_wallet).setOnClickListener(view -> {
+            // 已经在钱包页
+        });
+
+        findViewById(R.id.design_disclaimer_link).setOnClickListener(view ->
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.main_title)
+                        .setMessage(R.string.main_disclaimer_full)
+                        .setPositiveButton(R.string.main_button_confirm, null)
+                        .show());
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         IntentResult intentResult = IntentIntegrator.parseActivityResult(
-                requestCode,resultCode,data
-        );
-        if (intentResult.getContents() != null){
-            String scannedData = intentResult.getContents();
-            Intent intent = new Intent(this,SendActivity.class);
-            intent.putExtra("scannedData",scannedData);
+                requestCode, resultCode, data);
+        if (intentResult.getContents() != null) {
+            Intent intent = new Intent(this, SendActivity.class);
+            intent.putExtra("scannedData", intentResult.getContents());
             startActivity(intent);
-
         }
-    }
-
-    private void setupClickableDisclaimerText(TextView textView) {
-        String fullText = getString(R.string.activity_main_disclaimer_agreement);
-        String clickableText = getString(R.string.activity_main_disclaimer_link);
-
-        SpannableString spannableString = new SpannableString(fullText);
-        int start = fullText.indexOf(clickableText);
-        int end = start + clickableText.length();
-
-        ClickableSpan clickableSpan = new ClickableSpan() {
-            @Override
-            public void onClick(View widget) {
-                showDisclaimerDialog();
-            }
-
-            @Override
-            public void updateDrawState(TextPaint ds) {
-                super.updateDrawState(ds);
-                ds.setColor(Color.parseColor("#2196F3"));
-                ds.setUnderlineText(true);
-            }
-        };
-
-        spannableString.setSpan(clickableSpan, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-        textView.setText(spannableString);
-        textView.setMovementMethod(LinkMovementMethod.getInstance());
-    }
-
-    private void showDisclaimerDialog() {
-        if (disclaimerDialog != null && disclaimerDialog.isShowing()) {
-            return;
-        }
-
-        disclaimerDialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.main_title)
-                .setMessage(R.string.main_disclaimer_full)
-                .setCancelable(false)
-                .setPositiveButton(R.string.main_button_confirm, (dialog, which) -> {
-                    disclaimerDialog = null;
-                })
-                .create();
-        disclaimerDialog.show();
     }
 
     @Override
     public void onBackPressed() {
-        // Check if NavigationHelper pops up
         if (navigationHelper != null && navigationHelper.isPopupVisible()) {
-            // Yes, hide the menu
             navigationHelper.hidePopup();
+        } else if (accountPanel != null && accountPanel.getVisibility() == View.VISIBLE) {
+            collapseAccountPanel();
         } else {
-            // Show exit confirmation dialog
             new AlertDialog.Builder(this)
                     .setMessage(R.string.Exit_Confirm)
                     .setCancelable(false)
-                    .setPositiveButton(R.string.Yes, new DialogInterface.OnClickListener() {
-                        public void onClick(DialogInterface dialog, int id) {
-                            finishAffinity();
-                        }
-                    })
+                    .setPositiveButton(R.string.Yes, (dialog, id) -> finishAffinity())
                     .setNegativeButton(R.string.No, null)
                     .show();
         }

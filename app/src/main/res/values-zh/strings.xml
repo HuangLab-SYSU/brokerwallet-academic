@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 首页 / 账户 / 菜单 / 设置 用到的既有字符串 -->
+    <string name="activity_main_send">发送</string>
+    <string name="activity_main_receive">接收</string>
+    <string name="activity_main_swap">兑换</string>
+    <string name="activity_atv_activity">活动</string>
+    <string name="home_view_all">查看全部</string>
+
+    <string name="activity_select_account_account_list">账户列表</string>
+    <string name="activity_select_account_import_account">导入账户</string>
+    <string name="activity_select_account_generate">生成账户</string>
+    <string name="activity_select_account_export_key">导出私钥</string>
+
+    <string name="activity_setting_settings">设置</string>
+    <string name="menu_lock_wallet">锁定钱包</string>
+    <string name="menu_support">帮助与支持</string>
+    <string name="menu_about">关于</string>
+    <string name="nft_view">NFT 画廊</string>
+
+    <string name="main_title">免责声明</string>
+    <string name="main_button_confirm">确认</string>
+    <string name="main_disclaimer_full">BrokerChain（学术版）仅用于学术交流。用户不得将 BrokerChain（学术版）用于任何非法活动。因使用 BrokerChain 直接或间接产生的一切后果，均与 BrokerChain 创始团队无关。BrokerChain（学术版）创始团队保留随时修改、更新或终止 BrokerChain（学术版）的权利，且无需事先通知。用户使用 BrokerChain（学术版）的风险由用户自行承担，并同意放弃对创始团队的索赔。本免责声明受中华人民共和国法律管辖并据其解释。</string>
+    <string name="activity_main_disclaimer_link">免责声明</string>
+    <string name="activity_main_old_account_required">请切换到新格式账户。</string>
+
+    <string name="Account">账户 %d</string>
+    <string name="BKC">%s BKC </string>
+    <string name="Address_0x">0x %s</string>
+    <string name="Hidden_Account">隐藏账户（%1$d）</string>
+    <string name="Empty_Account_Warning">暂无可用账户</string>
+    <string name="Old_Account_Warning">旧版账户已失效，请尽快升级。</string>
+    <string name="copy_success">复制成功</string>
+
+    <!-- Send / Receive -->
+    <string name="activity_send_send">发送</string>
+    <string name="activity_send_transfer_tip">安全地将资产发送到另一个地址</string>
+    <string name="activity_send_send_from">发送方</string>
+    <string name="activity_send_send_to">发送至</string>
+    <string name="activity_send_amount">金额</string>
+    <string name="activity_receive_receive">接收</string>
+    <string name="activity_receive_secure_address_tip">生成安全地址，用于接收他人转账</string>
+    <string name="activity_receive_receive_to">接收至</string>
+    <string name="activity_receive_copy_address">复制地址</string>
+    <string name="activity_receive_save_qrcode">保存二维码</string>
+    <string name="token_receive_title_format">接收 %1$s</string>
+    <string name="token_receive_hint_format">向此地址发送 %1$s。请勿使用合约地址接收，使用下方钱包地址。</string>
+    <string name="wallet_asset_picker">资产：%1$s</string>
+    <string name="token_scan">扫描二维码</string>
+    <string name="token_scan_from_gallery">从相册识别</string>
+    <string name="wallet_amount_for_asset">金额（%1$s）</string>
+    <string name="wallet_send_available">可用：%1$s</string>
+    <string name="token_picker_title">选择代币</string>
+    <string name="token_picker_subtitle">选择用于此操作的代币。</string>
+</resources>

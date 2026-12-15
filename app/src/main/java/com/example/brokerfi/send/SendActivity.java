@@ -25,6 +25,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.example.brokerfi.R;
+import com.example.brokerfi.common.ui.AppToast;
 import com.example.brokerfi.main.menu.NavigationHelper;
 import com.example.brokerfi.core.security.SecurityUtil;
 import com.example.brokerfi.core.util.MyUtil;
@@ -49,6 +50,7 @@ import com.example.brokerfi.token.TokenWalletHelper;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.text.DecimalFormat;
 
 
 public class SendActivity extends AppCompatActivity {
@@ -317,7 +319,7 @@ public class SendActivity extends AppCompatActivity {
 
     private void updateAsset() {
         TextView picker = findViewById(R.id.send_asset_picker);
-        picker.setText(getString(R.string.wallet_asset_picker, asset.getSymbol()));
+        picker.setText(getString(R.string.wallet_asset_picker_network, asset.getSymbol()));
         TextView amountLabel = findViewById(R.id.send_amount_label);
         amountLabel.setText(getString(R.string.wallet_amount_for_asset, asset.getSymbol()));
         findViewById(R.id.send_native_gas).setVisibility(asset.isNative() ? View.VISIBLE : View.GONE);
@@ -336,33 +338,53 @@ public class SendActivity extends AppCompatActivity {
 
     private void showAvailableBalance() {
         String balance = AssetBalanceRow.cachedBalance(this, walletAddress, asset);
-        String value = balance == null ? getString(R.string.wallet_balance_unavailable)
-                : getString(R.string.wallet_asset_balance, balance, asset.getSymbol());
+        String value;
+        if (balance == null) {
+            value = getString(R.string.wallet_balance_unavailable);
+        } else {
+            value = getString(R.string.wallet_asset_balance,
+                    formatDisplayAmount(balance), asset.getSymbol());
+        }
         TextView available = findViewById(R.id.send_available_balance);
         available.setText(getString(R.string.wallet_send_available, value));
+    }
+
+    private String formatDisplayAmount(String raw) {
+        if (TextUtils.isEmpty(raw)) {
+            return raw;
+        }
+        try {
+            BigDecimal value = new BigDecimal(raw).stripTrailingZeros();
+            if (value.scale() < 0) {
+                value = value.setScale(0);
+            }
+            return new DecimalFormat("#,##0.######").format(value);
+        } catch (Exception e) {
+            return raw;
+        }
     }
 
     private void prepareSend() {
         if (tx) return;
         String key = TokenWalletHelper.getCurrentPrivateKey(this);
         if (TextUtils.isEmpty(key) || !SecurityUtil.isNewPrivateKeyFormat(key)) {
-            Toast.makeText(this, R.string.token_no_account, Toast.LENGTH_SHORT).show();
+            AppToast.show(this, R.string.token_no_account);
             return;
         }
         String wallet = SecurityUtil.GetAddress(key);
         if (!TextUtils.equals(wallet, walletAddress)) {
-            Toast.makeText(this, R.string.wallet_send_account_changed, Toast.LENGTH_SHORT).show();
+            AppToast.show(this, R.string.wallet_send_account_changed);
             return;
         }
         String recipient = edt_sendto.getText().toString().trim();
         if (!SecurityUtil.isAddressFormatValid(recipient)) {
-            Toast.makeText(this, R.string.token_send_to_invalid, Toast.LENGTH_SHORT).show();
+            AppToast.show(this, R.string.token_send_to_invalid);
             return;
         }
         TokenItem selected = asset;
         BigInteger units = TokenAmountUtil.toChainUnits(edt_amount.getText().toString(), selected.getDecimals());
         if (units == null || units.signum() <= 0 || units.bitLength() > 256) {
-            Toast.makeText(this, R.string.token_invalid_amount, Toast.LENGTH_SHORT).show();
+            AppToast.show(this, R.string.token_invalid_amount);
             return;
         }
         String fee = currentFee;
@@ -373,15 +395,15 @@ public class SendActivity extends AppCompatActivity {
                     throw new NumberFormatException();
                 }
             } catch (NumberFormatException e) {
-                Toast.makeText(this, R.string.wallet_send_check_gas, Toast.LENGTH_SHORT).show();
+                AppToast.show(this, R.string.wallet_send_check_gas);
                 return;
             }
         } else {
             TokenBalanceCache.Snapshot balance = TokenBalanceCache.resolveSnapshot(this, wallet,
                     selected.getContractAddress());
             if (balance == null || balance.tokenBalance.compareTo(units) < 0) {
-                Toast.makeText(this, balance == null ? R.string.token_balance_fetch_failed
-                        : R.string.token_button_insufficient_funds, Toast.LENGTH_SHORT).show();
+                AppToast.show(this, balance == null ? R.string.token_balance_fetch_failed
+                        : R.string.token_button_insufficient_funds);
                 if (balance == null) updateAsset();
                 return;
             }
@@ -450,7 +472,7 @@ public class SendActivity extends AppCompatActivity {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null && !hash.isEmpty()) {
                 clipboard.setPrimaryClip(ClipData.newPlainText("Transaction Hash", hash));
-                Toast.makeText(SendActivity.this, "Hash copied", Toast.LENGTH_SHORT).show();
+                AppToast.show(this, "Hash copied");
             }
         });
 
@@ -467,7 +489,7 @@ public class SendActivity extends AppCompatActivity {
             if (tx) return;
             if (!TextUtils.equals(key, TokenWalletHelper.getCurrentPrivateKey(this))) {
                 confirmDialog.dismiss();
-                Toast.makeText(this, R.string.wallet_send_account_changed, Toast.LENGTH_SHORT).show();
+                AppToast.show(this, R.string.wallet_send_account_changed);
                 return;
             }
             tx = true;
@@ -528,7 +550,7 @@ public class SendActivity extends AppCompatActivity {
     private void showTransferResult(String hash, String message) {
         tx = false;
         if (isFinishing() || isDestroyed()) return;
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        AppToast.showLong(this, message);
         confirmDialog.setCancelable(true);
         if (hash == null) {
             confirmDialog.dismiss();

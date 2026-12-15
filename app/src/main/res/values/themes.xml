@@ -11,4 +11,14 @@
     </style>
 
     <style name="Theme.BrokerFi" parent="Base.Theme.BrokerFi" />
+
+    <!-- 设计稿首页：白色状态栏 + 深色图标，避免透明状态栏把顶部压成灰色 -->
+    <style name="Theme.BrokerFi.Design" parent="Theme.BrokerFi">
+        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:statusBarColor">@android:color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@android:color/white</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
 </resources>

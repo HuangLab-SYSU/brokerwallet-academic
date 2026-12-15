@@ -11,8 +11,12 @@
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:layout_marginRight="8dp"
-
-        android:src="@drawable/logo4" />
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/topbar_brokerchain"
+        android:focusable="true"
+        android:stateListAnimator="@animator/logo_press"
+        android:src="@drawable/logo4_round" />
 
 <!--    <View-->
 <!--        android:id="@+id/dashedBorderView"-->
@@ -39,7 +43,7 @@
         android:layout_centerVertical="true"
         android:layout_toRightOf="@+id/brokerTextview"
         android:text="@string/topbar_wallet_spaced"
-        android:textColor="#FF0000"
+        android:textColor="@color/broker_red"
         android:textSize="18sp"
         android:textStyle="bold" />
     <TextView

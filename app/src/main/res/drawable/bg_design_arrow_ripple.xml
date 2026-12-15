@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 箭头专用：圆形水波纹，限制在 48dp 触控区内，避免扩散到展开的账户面板下面 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#1A0B0B0C">
+    <item android:id="@android:id/mask">
+        <shape android:shape="oval">
+            <solid android:color="@android:color/white" />
+        </shape>
+    </item>
+</ripple>

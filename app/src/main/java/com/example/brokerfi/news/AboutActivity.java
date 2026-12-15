@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 
 import com.example.brokerfi.R;
+import com.example.brokerfi.common.ui.AppToast;
 import com.example.brokerfi.core.config.ApiConfig;
 import com.example.brokerfi.core.network.HTTPUtil;
 import com.example.brokerfi.notification.update.UpdateReminderClient;
@@ -49,6 +50,8 @@ public class AboutActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_about);
+
+        findViewById(R.id.about_back).setOnClickListener(view -> finish());
 
         TextView versionText = findViewById(R.id.text_version);
         checkUpdateButton = findViewById(R.id.btn_check_update);
@@ -83,11 +86,7 @@ public class AboutActivity extends AppCompatActivity {
         }
         showUpdateStatus(getString(R.string.about_status_checking), true);
         if (!autoStartUpdate) {
-            Toast.makeText(
-                    this,
-                    R.string.about_toast_checking_for_updates,
-                    Toast.LENGTH_SHORT
-            ).show();
+            AppToast.show(this, R.string.about_toast_checking_for_updates);
         }
 
         new Thread(() -> {
@@ -208,11 +207,7 @@ public class AboutActivity extends AppCompatActivity {
     private void checkInstallPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && !getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(
-                    this,
-                    R.string.about_toast_install_permission,
-                    Toast.LENGTH_LONG
-            ).show();
+            AppToast.showLong(this, R.string.about_toast_install_permission);
             showUpdateStatus(
                     getString(R.string.about_status_waiting_install_permission),
                     false
@@ -260,11 +255,7 @@ public class AboutActivity extends AppCompatActivity {
         }
 
         if (!getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(
-                    this,
-                    R.string.about_toast_install_permission_denied,
-                    Toast.LENGTH_SHORT
-            ).show();
+            AppToast.show(this, R.string.about_toast_install_permission_denied);
             showRetryState(getString(R.string.about_status_install_permission_denied));
             return;
         }

@@ -5,11 +5,14 @@ package com.example.brokerfi.main.menu;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.util.DisplayMetrics;
 
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -57,41 +60,62 @@ public class NavigationHelper{
     private View receivelist;
     private View activitylist;
     private View setlist;
+    private View scanlist;
     private View supportlist;
     private View about;
     private View locklist;
     private PopupWindow popupWindow;
     boolean hasExecuted = false;
+    private boolean applyStatusBarMargin = true;
+    private android.graphics.drawable.Drawable originalMenuDrawable;
+    private int panelWidth;
 
 
-    public NavigationHelper(ImageView menu, View action_bar,Context context,ImageView notificationBtn) {
+    public NavigationHelper(ImageView menu, View action_bar, Context context, ImageView notificationBtn) {
+        this(menu, action_bar, context, notificationBtn, true);
+    }
+
+    public NavigationHelper(ImageView menu, View action_bar, Context context,
+                            ImageView notificationBtn, boolean applyStatusBarMargin) {
         this.menu = menu;
         this.action_bar = action_bar;
         this.context = context;
         this.notice = notificationBtn;
+        this.applyStatusBarMargin = applyStatusBarMargin;
+        this.originalMenuDrawable = menu.getDrawable();
 
 
         int status_bar_height = getStatusBarHeight(context);
         int marginTop = status_bar_height + UnitConverter.dpToSp(context,2);
 
-        if (action_bar.getParent() instanceof RelativeLayout) {
-            RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
-                    RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.WRAP_CONTENT);
-            params.setMargins(0, marginTop, 0, 0);
-            this.action_bar.setLayoutParams(params);
-        } else if (action_bar.getParent() instanceof LinearLayout) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            params.setMargins(0, marginTop, 0, 0);
-            this.action_bar.setLayoutParams(params);
-        } else if (action_bar.getParent() instanceof ConstraintLayout) {
-            ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(
-                    ConstraintLayout.LayoutParams.MATCH_PARENT, ConstraintLayout.LayoutParams.WRAP_CONTENT);
-            params.setMargins(0, marginTop, 0, 0);
-            this.action_bar.setLayoutParams(params);
+        if (applyStatusBarMargin) {
+            if (action_bar.getParent() instanceof RelativeLayout) {
+                RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
+                        RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.WRAP_CONTENT);
+                params.setMargins(0, marginTop, 0, 0);
+                this.action_bar.setLayoutParams(params);
+            } else if (action_bar.getParent() instanceof LinearLayout) {
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                params.setMargins(0, marginTop, 0, 0);
+                this.action_bar.setLayoutParams(params);
+            } else if (action_bar.getParent() instanceof ConstraintLayout) {
+                ConstraintLayout.LayoutParams params = new ConstraintLayout.LayoutParams(
+                        ConstraintLayout.LayoutParams.MATCH_PARENT, ConstraintLayout.LayoutParams.WRAP_CONTENT);
+                params.setMargins(0, marginTop, 0, 0);
+                this.action_bar.setLayoutParams(params);
+            }
         }
 
         customView = LayoutInflater.from(context).inflate(R.layout.menu, null);
+
+        DisplayMetrics menuMetrics = context.getResources().getDisplayMetrics();
+        panelWidth = Math.max(dp(context, 220),
+                Math.min(dp(context, 320), (int) (menuMetrics.widthPixels * 0.56f)));
+        View panel = customView.findViewById(R.id.menu_panel);
+        ViewGroup.LayoutParams panelParams = panel.getLayoutParams();
+        panelParams.width = panelWidth;
+        panel.setLayoutParams(panelParams);
 
         this.action_bar.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
 
@@ -99,24 +123,15 @@ public class NavigationHelper{
             public void onGlobalLayout() {
                 if (!hasExecuted) {
                     action_bar_height = action_bar.getHeight();
-                    int height;
-                    DisplayMetrics displayMetrics = new DisplayMetrics();
-                    ((Activity) context).getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
-                    int screenHeight = displayMetrics.heightPixels;
-                    Rect rect = new Rect();
-                    ((Activity) context).getWindow().getDecorView().getWindowVisibleDisplayFrame(rect);
-                    int usableScreenHeight = rect.height();
-                    if(usableScreenHeight == screenHeight){
-                        height = (int) (screenHeight - action_bar_height );
-                    }else {
-                        height = (int) (screenHeight - action_bar_height - marginTop );
-                    }
-
-                    int safeHeight = (int)(screenHeight * 0.85);
-                    int finalHeight = Math.min(height, safeHeight);
-
-                    popupWindow = new PopupWindow(customView, ViewGroup.LayoutParams.MATCH_PARENT, finalHeight, false);
-
+                    popupWindow = new PopupWindow(customView,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT, true);
+                    popupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                    popupWindow.setOutsideTouchable(false);
+                    popupWindow.setOnDismissListener(() -> {
+                        isPopupVisible = false;
+                        resetMenuIcon();
+                    });
                     hasExecuted = true;
                 }
             }
@@ -139,95 +154,45 @@ public class NavigationHelper{
 
     }
 
-    private void intCustomView(){
-        sendlist = customView.findViewById(R.id.sendlist);
-        receivelist = customView.findViewById(R.id.receivelist);
-        activitylist = customView.findViewById(R.id.activitylist);
+    private void intCustomView() {
         setlist = customView.findViewById(R.id.setlist);
+        scanlist = customView.findViewById(R.id.scanlist);
         supportlist = customView.findViewById(R.id.supportlist);
         about = customView.findViewById(R.id.about);
-        customView.findViewById(R.id.menu_nft).setOnClickListener(v ->
-                context.startActivity(new Intent(context, com.example.brokerfi.nft.NFTMainActivity.class)));
         locklist = customView.findViewById(R.id.locklist);
+
+        customView.findViewById(R.id.menu_scrim).setOnClickListener(v -> hidePopup());
+        customView.findViewById(R.id.menu_close).setOnClickListener(v -> hidePopup());
+
+        scanlist.setOnClickListener(v -> {
+            dismissNow();
+            IntentIntegrator integrator = new IntentIntegrator((Activity) context);
+            integrator.setPrompt("For flash use volume up key");
+            integrator.setBeepEnabled(true);
+            integrator.setOrientationLocked(true);
+            integrator.setCaptureActivity(Capture.class);
+            integrator.initiateScan();
+        });
+
+        setlist.setOnClickListener(v -> {
+            dismissNow();
+            context.startActivity(new Intent(context, SettingActivity.class));
+        });
+        locklist.setOnClickListener(v -> {
+            dismissNow();
+            context.startActivity(new Intent(context, WelcomeBackActivity.class));
+        });
+        supportlist.setOnClickListener(v -> {
+            dismissNow();
+            context.startActivity(new Intent(context, EmulatorActivity.class));
+        });
         about.setOnClickListener(v -> {
+            dismissNow();
             context.startActivity(new Intent(context, AboutActivity.class));
         });
-        notice.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent();
-                intent.setClass(context, NotificationActivity.class);
-                // Navigate
-                context.startActivity(intent);
-            }
-        });
-        supportlist.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Intent intent = new Intent();
-                intent.setClass(context, EmulatorActivity.class);
-                // Navigate
-                context.startActivity(intent);
-//
-//                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-//
-//
-//                if (intent.resolveActivity(context.getPackageManager()) != null) {
-//
-//                    context.startActivity(intent);
-//                } else {
-//
-//                }
-            }
-        });
-
-        locklist.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Intent intent = new Intent(context, WelcomeBackActivity.class);
-                context.startActivity(intent);
-            }
-        });
-
-        sendlist.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-
-                IntentIntegrator intentIntegrator = new IntentIntegrator((Activity) context);
-                intentIntegrator.setPrompt("For flash use volume up key");
-                intentIntegrator.setBeepEnabled(true);
-                intentIntegrator.setOrientationLocked(true);
-                intentIntegrator.setCaptureActivity(Capture.class);
-                intentIntegrator.initiateScan();
-
-            }
-        });
-        receivelist.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-
-                Intent intent = new Intent(context, ReceiveActivity.class);
-                context.startActivity(intent);
-
-            }
-        });
-        activitylist.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-
-                Intent intent = new Intent(context, AtvActivity.class);
-                context.startActivity(intent);
-
-            }
-        });
-        setlist.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-
-                Intent intent = new Intent(context, SelectAccountActivity.class);
-                context.startActivity(intent);
-
-            }
+        notice.setOnClickListener(v -> {
+            dismissNow();
+            context.startActivity(new Intent(context, NotificationActivity.class));
         });
     }
 
@@ -240,24 +205,60 @@ public class NavigationHelper{
         if (isIcon1) {
             menu.setImageResource(R.drawable.up_circle);
         } else {
-            menu.setImageResource(R.drawable.action_menu_30);
+            if (originalMenuDrawable != null) {
+                menu.setImageDrawable(originalMenuDrawable);
+            } else {
+                menu.setImageResource(R.drawable.action_menu_30);
+            }
         }
         isIcon1 = !isIcon1;
     }
 
     private void togglePopupVisibility() {
-        DisplayMetrics displayMetrics = new DisplayMetrics();
-        ((Activity) context).getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
-        int screenHeight = displayMetrics.heightPixels;
-
         if (!isPopupVisible) {
-            int yOffset = (int)(action_bar_height - menu.getHeight()) / 2;
-            popupWindow.showAsDropDown(menu, 0, yOffset);
-
+            showPopup();
         } else {
+            hidePopup();
+        }
+    }
+
+    private void showPopup() {
+        if (popupWindow == null) {
+            return;
+        }
+        View decor = ((Activity) context).getWindow().getDecorView();
+        popupWindow.showAtLocation(decor, Gravity.NO_GRAVITY, 0, 0);
+
+        View panel = customView.findViewById(R.id.menu_panel);
+        View scrim = customView.findViewById(R.id.menu_scrim);
+        panel.setTranslationX(panelWidth);
+        scrim.setAlpha(0f);
+        panel.animate().translationX(0f).setDuration(220L).start();
+        scrim.animate().alpha(1f).setDuration(220L).start();
+        isPopupVisible = true;
+    }
+
+    private void dismissNow() {
+        isPopupVisible = false;
+        resetMenuIcon();
+        if (popupWindow != null && popupWindow.isShowing()) {
             popupWindow.dismiss();
         }
-        isPopupVisible = !isPopupVisible;
+    }
+
+    private void resetMenuIcon() {
+        if (!isIcon1) {
+            if (originalMenuDrawable != null) {
+                menu.setImageDrawable(originalMenuDrawable);
+            } else {
+                menu.setImageResource(R.drawable.action_menu_30);
+            }
+            isIcon1 = true;
+        }
+    }
+
+    private static int dp(Context context, int value) {
+        return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
     }
 
     private void hideKeyboard() {
@@ -286,15 +287,23 @@ public class NavigationHelper{
 
     //Hide
     public void hidePopup() {
-        if (isPopupVisible && popupWindow != null) {
-            popupWindow.dismiss();
+        if (popupWindow == null || !popupWindow.isShowing()) {
             isPopupVisible = false;
-            // Toggle menu icon
-            if (!isIcon1) {
-                menu.setImageResource(R.drawable.action_menu_30);
-                isIcon1 = true;
-            }
+            resetMenuIcon();
+            return;
         }
+
+        View panel = customView.findViewById(R.id.menu_panel);
+        View scrim = customView.findViewById(R.id.menu_scrim);
+        panel.animate().translationX(panelWidth).setDuration(180L).start();
+        scrim.animate().alpha(0f).setDuration(180L).withEndAction(() -> {
+            if (popupWindow != null && popupWindow.isShowing()) {
+                popupWindow.dismiss();
+            }
+        }).start();
+
+        isPopupVisible = false;
+        resetMenuIcon();
     }
 
 

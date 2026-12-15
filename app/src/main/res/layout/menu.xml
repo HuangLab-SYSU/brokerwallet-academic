@@ -1,401 +1,308 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!--
+    右侧滑出菜单：整屏触摸层 + 右侧面板。
+    面板宽度在 NavigationHelper 里按屏幕宽度设置。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/white">
+    android:layout_height="match_parent">
 
-    <!-- Title: "Menu" -->
-    <TextView
-        android:id="@+id/menuTitle"
+    <View
+        android:id="@+id/menu_scrim"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:paddingHorizontal="16dp"
-        android:text="@string/menu_menu"
-        android:fontFamily="@font/work_sans_black"
-        android:textSize="30sp"
-        android:textStyle="bold"
-        android:textColor="#000000"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        android:layout_height="match_parent"
+        android:background="#330B0B0C"
+        android:clickable="true"
+        android:focusable="true" />
 
-    <!-- Scrollable Content Area -->
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="16dp"
-        android:fillViewport="true"
-        app:layout_constraintTop_toBottomOf="@id/menuTitle"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+    <LinearLayout
+        android:id="@+id/menu_panel"
+        android:layout_width="300dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:background="@android:color/white"
+        android:elevation="16dp"
+        android:orientation="vertical">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="64dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="10dp">
 
-            <!-- ==================== Menu Item 1: Send (Scan QRCode) ==================== -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/sendlist"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:padding="16dp"
+                android:layout_weight="1"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.16"
+                android:text="@string/menu_title"
+                android:textAllCaps="true"
+                android:textColor="@color/broker_muted"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/menu_close"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
-                android:background="@drawable/bg"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintStart_toStartOf="parent">
+                android:contentDescription="Close menu"
+                android:focusable="true"
+                android:padding="10dp"
+                android:src="@drawable/ic_design_close"
+                android:tint="@color/broker_ink" />
+        </LinearLayout>
 
-                <ImageView
-                    android:id="@+id/sendicon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/scan_icon"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/broker_hairline" />
 
-                <TextView
-                    android:id="@+id/sendtext"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/menu_send_scan_qrcode"
-                    android:textColor="#000000"
-                    android:textSize="20sp"
-                    app:layout_constraintStart_toEndOf="@id/sendicon"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@+id/sendarrow" />
+        <LinearLayout
+            android:id="@+id/scanlist"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp">
 
-                <ImageView
-                    android:id="@+id/sendarrow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/right"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@string/menu_scan"
+                android:src="@drawable/ic_design_scan"
+                android:tint="@color/broker_ink" />
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-            <!-- ==================== Menu Item 2: Receive ==================== -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/receivelist"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:clickable="true"
-                android:background="@drawable/bg"
-                app:layout_constraintTop_toBottomOf="@id/sendlist"
-                app:layout_constraintStart_toStartOf="parent">
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:includeFontPadding="false"
+                android:text="@string/menu_scan"
+                android:textColor="@color/broker_ink"
+                android:textSize="15sp" />
 
-                <ImageView
-                    android:id="@+id/receiveicon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/qrcode_icon"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="@string/menu_scan"
+                android:src="@drawable/ic_design_chevron"
+                android:tint="@color/broker_muted" />
+        </LinearLayout>
 
-                <TextView
-                    android:id="@+id/receivetext"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/menu_receive"
-                    android:textColor="#000000"
-                    android:textSize="20sp"
-                    app:layout_constraintStart_toEndOf="@id/receiveicon"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@+id/receivearrow" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/broker_hairline" />
 
-                <ImageView
-                    android:id="@+id/receivearrow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/right"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+        <LinearLayout
+            android:id="@+id/setlist"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp">
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@string/activity_setting_settings"
+                android:src="@drawable/ic_design_settings"
+                android:tint="@color/broker_ink" />
 
-            <!-- ==================== Menu Item 3: Activity ==================== -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/activitylist"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:clickable="true"
-                android:background="@drawable/bg"
-                app:layout_constraintTop_toBottomOf="@id/receivelist"
-                app:layout_constraintStart_toStartOf="parent">
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:includeFontPadding="false"
+                android:text="@string/activity_setting_settings"
+                android:textColor="@color/broker_ink"
+                android:textSize="15sp" />
 
-                <ImageView
-                    android:id="@+id/activityicon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/database_icon"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="Open settings"
+                android:src="@drawable/ic_design_chevron"
+                android:tint="@color/broker_muted" />
+        </LinearLayout>
 
-                <TextView
-                    android:id="@+id/activitytext"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/menu_activity"
-                    android:textColor="#000000"
-                    android:textSize="20sp"
-                    app:layout_constraintStart_toEndOf="@id/activityicon"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@+id/activityarrow" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/broker_hairline" />
 
-                <ImageView
-                    android:id="@+id/activityarrow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/right"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+        <LinearLayout
+            android:id="@+id/locklist"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp">
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@string/menu_lock_wallet"
+                android:src="@drawable/ic_design_lock"
+                android:tint="@color/broker_ink" />
 
-            <!-- ==================== Menu Item 4: Accounts ==================== -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/setlist"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:clickable="true"
-                android:background="@drawable/bg"
-                app:layout_constraintTop_toBottomOf="@id/activitylist"
-                app:layout_constraintStart_toStartOf="parent">
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:includeFontPadding="false"
+                android:text="@string/menu_lock_wallet"
+                android:textColor="@color/broker_ink"
+                android:textSize="15sp" />
 
-                <ImageView
-                    android:id="@+id/seticon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/user_icon"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="Lock"
+                android:src="@drawable/ic_design_chevron"
+                android:tint="@color/broker_muted" />
+        </LinearLayout>
 
-                <TextView
-                    android:id="@+id/settext"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/menu_accounts"
-                    android:textColor="#000000"
-                    android:textSize="20sp"
-                    app:layout_constraintStart_toEndOf="@id/seticon"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@+id/setarrow" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/broker_hairline" />
 
-                <ImageView
-                    android:id="@+id/setarrow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/right"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+        <LinearLayout
+            android:id="@+id/supportlist"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp">
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@string/menu_support"
+                android:src="@drawable/ic_design_help"
+                android:tint="@color/broker_ink" />
 
-            <!-- ==================== Menu Item 5: Support ==================== -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/supportlist"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:clickable="true"
-                android:background="@drawable/bg"
-                app:layout_constraintTop_toBottomOf="@id/setlist"
-                app:layout_constraintStart_toStartOf="parent">
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:includeFontPadding="false"
+                android:text="@string/menu_support"
+                android:textColor="@color/broker_ink"
+                android:textSize="15sp" />
 
-                <ImageView
-                    android:id="@+id/supporticon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/question_circle_icon"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="Support"
+                android:src="@drawable/ic_design_chevron"
+                android:tint="@color/broker_muted" />
+        </LinearLayout>
 
-                <TextView
-                    android:id="@+id/supporttext"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/menu_support"
-                    android:textColor="#000000"
-                    android:textSize="20sp"
-                    app:layout_constraintStart_toEndOf="@id/supporticon"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@+id/supportarrow" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/broker_hairline" />
 
-                <ImageView
-                    android:id="@+id/supportarrow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/right"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+        <LinearLayout
+            android:id="@+id/about"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="16dp">
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@string/menu_about"
+                android:src="@drawable/ic_design_info"
+                android:tint="@color/broker_ink" />
 
-            <!-- ==================== Menu Item 6: About ==================== -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/menu_nft"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:clickable="true"
-                android:background="@drawable/bg"
-                app:layout_constraintTop_toBottomOf="@id/supportlist"
-                app:layout_constraintStart_toStartOf="parent">
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:includeFontPadding="false"
+                android:text="@string/menu_about"
+                android:textColor="@color/broker_ink"
+                android:textSize="15sp" />
 
-                <ImageView
-                    android:id="@+id/menu_nfticon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/codepen_icon"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="About"
+                android:src="@drawable/ic_design_chevron"
+                android:tint="@color/broker_muted" />
+        </LinearLayout>
 
-                <TextView
-                    android:id="@+id/menu_nfttext"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/nft_view"
-                    android:textColor="#000000"
-                    android:textSize="20sp"
-                    app:layout_constraintStart_toEndOf="@id/menu_nfticon"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@+id/menu_nftarrow" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
-                <ImageView
-                    android:id="@+id/menu_nftarrow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/right"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/broker_hairline" />
 
-            </androidx.constraintlayout.widget.ConstraintLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="24dp">
 
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/about"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:clickable="true"
-                android:background="@drawable/bg"
-                app:layout_constraintTop_toBottomOf="@id/menu_nft"
-                app:layout_constraintStart_toStartOf="parent">
+                android:includeFontPadding="false"
+                android:text="BrokerChain Wallet"
+                android:textColor="@color/broker_ink"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-                <ImageView
-                    android:id="@+id/abouticon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/question_circle_icon"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
-
-                <TextView
-                    android:id="@+id/abouttext"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/menu_about"
-                    android:textColor="#000000"
-                    android:textSize="20sp"
-                    app:layout_constraintStart_toEndOf="@id/abouticon"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@+id/aboutarrow" />
-
-                <ImageView
-                    android:id="@+id/aboutarrow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/right"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-            <!-- ==================== Menu Item 7: Lock Wallet ==================== -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/locklist"
-                android:layout_width="match_parent"
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:clickable="true"
-                android:background="@drawable/bg"
-                app:layout_constraintTop_toBottomOf="@id/about"
-                app:layout_constraintStart_toStartOf="parent">
-
-                <ImageView
-                    android:id="@+id/lockicon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/lock_icon"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
-
-                <TextView
-                    android:id="@+id/locktext"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/menu_lock_wallet"
-                    android:textColor="#000000"
-                    android:textSize="20sp"
-                    app:layout_constraintStart_toEndOf="@id/lockicon"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent"
-                    app:layout_constraintEnd_toStartOf="@+id/lockarrow" />
-
-                <ImageView
-                    android:id="@+id/lockarrow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/right"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
-
-            </androidx.constraintlayout.widget.ConstraintLayout>
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-    </androidx.core.widget.NestedScrollView>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+                android:layout_marginTop="2dp"
+                android:includeFontPadding="false"
+                android:text="@string/menu_footer_subtitle"
+                android:textColor="@color/broker_muted"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

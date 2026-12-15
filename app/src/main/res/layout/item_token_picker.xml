@@ -20,7 +20,7 @@
         android:background="@drawable/token_list_icon_bg"
         android:gravity="center"
         android:text="W"
-        android:textColor="@color/white"
+        android:textColor="@color/broker_ink"
         android:textSize="15sp"
         android:textStyle="bold" />
 
@@ -35,7 +35,7 @@
             android:id="@+id/token_picker_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#0F172A"
+            android:textColor="@color/broker_ink"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -44,7 +44,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
-            android:textColor="#94A3B8"
+            android:textColor="@color/broker_muted"
             android:textSize="14sp" />
     </LinearLayout>
 

@@ -24,8 +24,40 @@ import java.util.Map;
 /** Persists imported tokens and per-token enabled state. */
 public final class TokenStore {
     public static List<TokenItem> getWalletAssets(Context context) {
+        cleanupLegacyProtocolAssets(context);
         importConfiguredAssets(context);
         return getEnabledAssets(context, wrappedBkcContractHelper.resolveContractAddress(context));
+    }
+
+    /**
+     * 旧版本会把 BrokerSwap 的 wBKC 合约作为独立资产导入，导致钱包里出现两个 wBKC。
+     * 这里把多余的协议代币清掉，只保留官方 wBKC 和 mUSDT。
+     */
+    private static void cleanupLegacyProtocolAssets(Context context) {
+        try {
+            BrokerSwapConfig config = BrokerSwapConfig.load(context);
+            removeCustom(context, config.wbkc());
+        } catch (Exception ignored) {
+            // 没有 swap 部署文件时无需清理
+        }
+    }
+
+    private static void removeCustom(Context context, String contractAddress) {
+        String addr = ChainAddressUtil.normalizeAddress(contractAddress);
+        if (TextUtils.isEmpty(addr)) {
+            return;
+        }
+        String official = ChainAddressUtil.normalizeAddress(
+                wrappedBkcContractHelper.resolveContractAddress(context));
+        if (addr.equals(official)) {
+            return;
+        }
+        SharedPreferences prefs = prefs(context);
+        Map<String, TokenItem> custom = loadCustomMap(prefs);
+        if (custom.remove(addr) != null) {
+            saveCustomMap(prefs, custom);
+        }
+        prefs.edit().remove(KEY_ENABLED_PREFIX + addr).apply();
     }
 
     private static void importConfiguredAssets(Context context) {
@@ -39,19 +71,37 @@ public final class TokenStore {
 
     public static synchronized void importProtocolAssets(
             Context context, BrokerSwapConfig config) {
-        addProtocolAsset(context, config.wbkc(), SwapAsset.SWAP_WBKC, "BrokerSwap wrapped BKC");
-        addProtocolAsset(context, config.musdt(), SwapAsset.MUSDT, "BrokerSwap mock USDT (test only)");
+        // BrokerSwap 的 wBKC 只作为池子内部资产，不再作为钱包代币展示，避免出现两个 wBKC。
+        addProtocolAsset(context, config.musdt(), SwapAsset.MUSDT, "Mock USDT (test)");
     }
 
     private static void addProtocolAsset(
             Context context, String contract, SwapAsset asset, String name) {
-        if (contains(context, contract)) return;
+        if (contains(context, contract)) {
+            updateProtocolAssetName(context, contract, name);
+            return;
+        }
         TokenItem item = new TokenItem();
         item.setContractAddress(contract);
         item.setSymbol(asset.symbol);
         item.setName(name);
         item.setDecimals(asset.decimals);
         addCustom(context, item);
+    }
+
+    private static void updateProtocolAssetName(
+            Context context, String contract, String name) {
+        String addr = ChainAddressUtil.normalizeAddress(contract);
+        if (TextUtils.isEmpty(addr)) {
+            return;
+        }
+        SharedPreferences prefs = prefs(context);
+        Map<String, TokenItem> custom = loadCustomMap(prefs);
+        TokenItem existing = custom.get(addr);
+        if (existing != null && !TextUtils.equals(name, existing.getName())) {
+            existing.setName(name);
+            saveCustomMap(prefs, custom);
+        }
     }
 
 
