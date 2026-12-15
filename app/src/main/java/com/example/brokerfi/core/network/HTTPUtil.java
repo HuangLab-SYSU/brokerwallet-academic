@@ -60,8 +60,6 @@ public class HTTPUtil {
     }
 
     public static byte[] doGet(String url, Object requestBody) throws Exception {
-        Gson gson = new Gson();
-        String jsonInputString = gson.toJson(requestBody);
         String urlString = ChainConfig.getDashGatewayPostUrl(url);
 
         URL requestUrl = new URL(urlString);
@@ -69,12 +67,6 @@ public class HTTPUtil {
         connection.setRequestMethod("GET");
         connection.setRequestProperty("Content-Type", "application/json; utf-8");
         connection.setRequestProperty("Accept", "application/json");
-        connection.setDoOutput(true);
-
-        try(OutputStream os = connection.getOutputStream()) {
-            byte[] input = jsonInputString.getBytes("utf-8");
-            os.write(input, 0, input.length);
-        }
 
         int responseCode = connection.getResponseCode();
         if(responseCode != HttpURLConnection.HTTP_OK) {
