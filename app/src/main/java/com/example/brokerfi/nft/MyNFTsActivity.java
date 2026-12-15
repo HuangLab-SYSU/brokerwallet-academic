@@ -244,11 +244,31 @@ public class MyNFTsActivity extends AppCompatActivity{
                                 MyNFTsActivity.this.getString(R.string.buy_nfts_toast_call) + " " + response.getString("error"),
                                 Toast.LENGTH_LONG).show();
                     } else {
-                        String hexData = response.getString("result");
+                        String hexData = response.optString("result", "");
+                        if (hexData == null || hexData.trim().length() <= 2) {
+                            runOnUiThread(() -> Toast.makeText(MyNFTsActivity.this,
+                                    R.string.buy_nfts_toast_no_nft_data, Toast.LENGTH_LONG).show());
+                            return;
+                        }
                         ABIUtils.MyNFTsResult nfts = ABIUtils.decodeGetMyNFTs(hexData);
+                        if (nfts == null || nfts.nftIds == null || nfts.nftIds.length == 0) {
+                            runOnUiThread(() -> Toast.makeText(MyNFTsActivity.this,
+                                    R.string.buy_nfts_toast_no_nft_data, Toast.LENGTH_LONG).show());
+                            return;
+                        }
+                        int count = nfts.nftIds.length;
+                        if (nfts.names == null || nfts.images == null || nfts.sharesList == null
+                                || nfts.pricesList == null || nfts.listingStatus == null || nfts.listingIds == null
+                                || nfts.names.length < count || nfts.images.length < count
+                                || nfts.sharesList.length < count || nfts.pricesList.length < count
+                                || nfts.listingStatus.length < count || nfts.listingIds.length < count) {
+                            runOnUiThread(() -> Toast.makeText(MyNFTsActivity.this,
+                                    R.string.buy_nfts_toast_8, Toast.LENGTH_LONG).show());
+                            return;
+                        }
 
                         List<NFT> nftList = new ArrayList<>();
-                        for (int i = 0; i < nfts.nftIds.length; i++) {
+                        for (int i = 0; i < count; i++) {
                             NFT nft = new NFT(
                                     nfts.nftIds[i],
                                     SecurityUtil.GetAddress(StorageUtil.getCurrentPrivatekey(this)),

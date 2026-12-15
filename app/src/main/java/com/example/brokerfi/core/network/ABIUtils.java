@@ -144,13 +144,13 @@ public class ABIUtils {
 
 
     public static class MyNFTsResult {
-        public BigInteger[] nftIds;
-        public String[] names;
-        public String[] images;
-        public BigInteger[] sharesList;
-        public BigInteger[] pricesList;
-        public boolean[] listingStatus;
-        public BigInteger[] listingIds;
+        public BigInteger[] nftIds = new BigInteger[0];
+        public String[] names = new String[0];
+        public String[] images = new String[0];
+        public BigInteger[] sharesList = new BigInteger[0];
+        public BigInteger[] pricesList = new BigInteger[0];
+        public boolean[] listingStatus = new boolean[0];
+        public BigInteger[] listingIds = new BigInteger[0];
     }
 
     public static MyNFTsResult decodeGetMyNFTs(String hexResponse) {
@@ -185,6 +185,7 @@ public class ABIUtils {
         } catch (Exception e) {
             Log.e("ABI_DECODE", "解码失败: " + e.getMessage());
             e.printStackTrace();
+            return new MyNFTsResult();
         }
         return result;
     }
@@ -192,13 +193,13 @@ public class ABIUtils {
 
     public static class ListedNFTsResult {
 
-        public String[] addressList;
-        public BigInteger[] nftIds;
-        public String[] names;
-        public String[] images;
-        public BigInteger[] sharesList;
-        public BigInteger[] pricesList;
-        public BigInteger[] listingIds;
+        public String[] addressList = new String[0];
+        public BigInteger[] nftIds = new BigInteger[0];
+        public String[] names = new String[0];
+        public String[] images = new String[0];
+        public BigInteger[] sharesList = new BigInteger[0];
+        public BigInteger[] pricesList = new BigInteger[0];
+        public BigInteger[] listingIds = new BigInteger[0];
     }
 
     public static ListedNFTsResult decodeGetListedNFTs(String hexResponse) {
@@ -240,6 +241,7 @@ public class ABIUtils {
         } catch (Exception e) {
             Log.e("ABI_DECODE", "解码失败: " + e.getMessage());
             e.printStackTrace();
+            return new ListedNFTsResult();
         }
         return result;
     }
