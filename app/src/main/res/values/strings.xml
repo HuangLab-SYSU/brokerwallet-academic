@@ -385,6 +385,8 @@
     <string name="activity_faucet_daily_remaining">Daily remaining claimable BKC</string>
     <string name="activity_faucet_remaining_value">%1$s BKC remaining</string>
     <string name="activity_faucet_remaining_scale">0 BKC / %1$s BKC</string>
+    <string name="activity_faucet_loading">Loading faucet quota…</string>
+    <string name="activity_faucet_load_failed">Unable to load faucet quota. Please try again.</string>
 
     <!-- Layout text: app/src/main/res/layout/activity_generate_account.xml / 布局前端文本 -->
     <string name="activity_generate_account_new_account">Generate new account</string>
@@ -426,6 +428,7 @@
     <string name="activity_main_swap">Swap</string>
     <string name="activity_main_brokerfi_spaced">"BrokerFi "</string>
     <string name="activity_main_community">Community</string>
+    <string name="activity_main_old_account_required">Please switch to a new-format account.</string>
     <!-- Layout text: app/src/main/res/layout/activity_medal_ranking.xml / 布局前端文本 -->
     <string name="activity_medal_ranking_proof_submit">📄\nProof\nSubmit</string>
     <string name="activity_medal_ranking_medal_ranking">🏆 Medal Ranking</string>
