@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="nft_recipient_address" />
+    <item type="id" name="nft_transfer_quantity" />
+    <string name="nft_tx_quote">Transaction value %1$s BKC\nMaximum network fee %2$s BKC</string>
+    <string name="nft_tx_confirm">Confirm</string>
+    <string name="nft_tx_success_with_fee">%1$s\nNetwork fee %2$s BKC</string>
+    <string name="nft_tx_estimate_failed">Unable to estimate this NFT transaction. Check the network, inputs and balance.</string>
+    <string name="nft_approve_market">Approve NFT market</string>
+    <string name="nft_approve_market_detail">This allows the market to transfer tokens from this collection on your behalf.\n%1$s</string>
+    <string name="nft_approval_success">NFT market approved</string>
+    <string name="nft_approval_failed">Could not approve the NFT market</string>
+    <string name="nft_transfer">Transfer</string>
+    <string name="nft_recipient">Recipient address</string>
+    <string name="nft_transfer_success">NFT transfer confirmed</string>
+    <string name="nft_transfer_failed">NFT transfer failed</string>
+    <string name="nft_transfer_detail">Send %1$s of %2$s to\n%3$s</string>
+    <string name="nft_invalid_recipient">Enter a valid address other than your own</string>
+    <string name="nft_invalid_quantity">Enter a quantity from 1 to %1$s</string>
+    <string name="nft_select_available">Select a row with available shares</string>
+    <string name="nft_list_detail">List %1$s of %2$s at %3$s BKC per share</string>
+    <string name="nft_buy_detail">Buy %1$s of %2$s</string>
+    <string name="nft_cancel_detail">Return %1$s unsold shares of %2$s</string>
+    <string name="nft_withdraw">Withdraw</string>
+    <string name="nft_proceeds">Sale proceeds %1$s BKC</string>
+    <string name="nft_no_proceeds">No proceeds to withdraw</string>
+    <string name="nft_withdraw_detail">Withdraw %1$s BKC to\n%2$s</string>
+    <string name="nft_withdraw_success">Withdrawal confirmed</string>
+    <string name="nft_withdraw_failed">Withdrawal failed</string>
+    <string name="nft_mint_review">Mint %1$s with %2$s shares</string>
+    <string name="nft_mint_metadata_failed">Could not prepare NFT metadata. Check the image and the metadata service, then retry.</string>
+</resources>

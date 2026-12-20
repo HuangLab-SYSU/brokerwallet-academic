@@ -2,39 +2,36 @@ package com.example.brokerfi.nft.adapter;
 
 import android.app.Dialog;
 import android.content.Context;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.util.Base64;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.brokerfi.R;
+import com.example.brokerfi.nft.NftMarketplaceClient;
+import com.example.brokerfi.nft.NftMetadata;
 import com.example.brokerfi.nft.model.NFT;
 
 import java.util.List;
-import com.example.brokerfi.common.ui.Holder;
 
 
 public class NFTAdapter extends RecyclerView.Adapter<NFTAdapter.ViewHolder> {
     private List<NFT> nftData;
     private int lastSelectedPosition = -1;
     private final boolean fromBuyNFTsActivity;
-    private void showEnlargedImageDialog(Context context, Bitmap bitmap) {
+    private void showEnlargedImageDialog(Context context, String imageUri) {
         // Create a custom Dialog
         Dialog dialog = new Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         dialog.setContentView(R.layout.dialog_enlarged_image);
 
         // Set enlarged picture
         ImageView enlargedImage = dialog.findViewById(R.id.enlarged_image);
-        enlargedImage.setImageBitmap(bitmap);
+        Glide.with(enlargedImage).load(imageUri).into(enlargedImage);
 
         // Click the picture or return key to close Dialog.
         enlargedImage.setOnClickListener(v -> dialog.dismiss());
@@ -73,18 +70,17 @@ public class NFTAdapter extends RecyclerView.Adapter<NFTAdapter.ViewHolder> {
         NFT item = nftData.get(position);
         holder.tvId.setText(String.valueOf(position + 1));
 
-        if (item.getImageBase64() != null && !item.getImageBase64().isEmpty()) {
-            try {
-                byte[] imageBytes = Base64.decode(item.getImageBase64(), Base64.NO_WRAP);
-                Bitmap bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length);
-                holder.ivImage.setImageBitmap(bitmap);
-            } catch (IllegalArgumentException e) {
-                Log.e("BASE64_ERROR", "Base64格式错误: " + e.getMessage());
-            }
+        boolean canDisplayImage = NftMetadata.canDisplayImage(item.getImageUri());
+        Glide.with(holder.ivImage).clear(holder.ivImage);
+        holder.ivImage.setImageResource(R.drawable.cloud_upload);
+        if (canDisplayImage) {
+            Glide.with(holder.ivImage).load(item.getImageUri())
+                    .placeholder(R.drawable.cloud_upload).error(R.drawable.cloud_upload).into(holder.ivImage);
         }
         holder.tvName.setText(item.getName());
         holder.tvShares.setText(item.getShares().toString());
-        holder.tvPrice.setText(item.isListed() ? holder.tvPrice.getContext().getString(R.string.nft_adapter_price_bkc, item.getPrice().toString()) : "      ——");
+        holder.tvPrice.setText(item.isListed() ? holder.tvPrice.getContext().getString(
+                R.string.nft_adapter_price_bkc, NftMarketplaceClient.formatBkc(item.getPrice())) : "      ——");
 
         if (fromBuyNFTsActivity) {
             String account = item.getAccountNumber() != null ? item.getAccountNumber() : "";
@@ -99,22 +95,8 @@ public class NFTAdapter extends RecyclerView.Adapter<NFTAdapter.ViewHolder> {
             holder.tvSaleStatus.setText(item.isListed() ? holder.tvSaleStatus.getContext().getString(R.string.nft_adapter_listed) : holder.tvSaleStatus.getContext().getString(R.string.nft_adapter_unlisted));
             holder.tvSaleStatus.setTextColor(item.isListed() ? 0xFF4CAF50 : 0xFFF44336);
         }
-        holder.ivImage.setOnClickListener(v -> {
-            // Get the image data of the current NFT item.
-            NFT item1 = nftData.get(holder.getAdapterPosition());
-            if (item1.getImageBase64() != null && !item1.getImageBase64().isEmpty()) {
-                try {
-                    byte[] imageBytes = Base64.decode(item1.getImageBase64(), Base64.NO_WRAP);
-                    Bitmap bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length);
-
-                    // Pop up a Dialog to enlarge the picture.
-                    showEnlargedImageDialog(v.getContext(), bitmap);
-                } catch (IllegalArgumentException e) {
-                    Log.e("BASE64_ERROR", "Base64格式错误: " + e.getMessage());
-                    Toast.makeText(v.getContext(), R.string.nft_adapter_toast_image_load_failed, Toast.LENGTH_SHORT).show();
-                }
-            }
-        });
+        holder.ivImage.setOnClickListener(canDisplayImage
+                ? v -> showEnlargedImageDialog(v.getContext(), item.getImageUri()) : null);
 
         holder.itemView.setSelected(position == lastSelectedPosition);
         holder.itemView.setBackgroundResource(

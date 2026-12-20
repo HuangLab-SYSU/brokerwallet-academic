@@ -12,19 +12,14 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
-import android.util.Base64;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.FileProvider;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-import org.json.JSONArray;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -48,20 +43,15 @@ import androidx.activity.result.contract.ActivityResultContracts;
 
 import java.math.BigInteger;
 
-import android.os.Handler;
 
-import com.example.brokerfi.core.network.ABIUtils;
-import com.example.brokerfi.core.storage.StorageUtil;
-import com.example.brokerfi.core.util.MyUtil;
 import com.example.brokerfi.main.MainActivity;
-import com.example.brokerfi.nft.model.NFT;
 
 
 
 public class MintActivity extends AppCompatActivity {
 
-    private static final String PREFS_NAME = "MyPrefsFile";
-    private static final String PREF_ACCOUNT_NUMBER = "accountNumber";
+    private static final int MAX_PREVIEW_EDGE = 256;
+    private static final int MAX_INLINE_IMAGE_BYTES = 8 * 1024;
     private ImageView menu;
     private ImageView notificationBtn;
     private RelativeLayout action_bar;
@@ -71,14 +61,15 @@ public class MintActivity extends AppCompatActivity {
     private NavigationHelper navigationHelper;
     private Button btn_doCamera, btn_doFile, btn_cancel, btn_mint;
 
-    private Uri imageUri; // Save user-selected images
+    private Uri imageUri;
+    private Uri cameraOutputUri;
     private ImageView uploadView;
-    private int hasImage = 0; // 0-No picture 1-With picture
 
-    private TextView warning;
 
     private static final int PERMISSION_CAMERA = 2001;
     private static final int PERMISSION_STORAGE = 2002;
+    private static final String STATE_SELECTED_IMAGE = "selectedImage";
+    private static final String STATE_CAMERA_OUTPUT = "cameraOutput";
 
     private ActivityResultLauncher<Intent> cameraLauncher;
     private ActivityResultLauncher<Intent> galleryLauncher;
@@ -90,6 +81,16 @@ public class MintActivity extends AppCompatActivity {
         initResultLaunchers();
         intView();
         intEvent();
+        if (savedInstanceState != null) {
+            String selectedImage = savedInstanceState.getString(STATE_SELECTED_IMAGE);
+            if (selectedImage != null) {
+                showSelectedImage(Uri.parse(selectedImage));
+            }
+            String cameraOutput = savedInstanceState.getString(STATE_CAMERA_OUTPUT);
+            if (cameraOutput != null) {
+                cameraOutputUri = Uri.parse(cameraOutput);
+            }
+        }
         findViewById(R.id.dashedBorderView).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -100,19 +101,30 @@ public class MintActivity extends AppCompatActivity {
         });
     }
 
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (imageUri != null) {
+            outState.putString(STATE_SELECTED_IMAGE, imageUri.toString());
+        }
+        if (cameraOutputUri != null) {
+            outState.putString(STATE_CAMERA_OUTPUT, cameraOutputUri.toString());
+        }
+    }
+
     private void initResultLaunchers() {
         cameraLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
                     if (result.getResultCode() == RESULT_OK) {
-                        handleCameraImage();
+                        showSelectedImage(cameraOutputUri);
                     }
                 });
         galleryLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                        handleGalleryImage(result.getData());
+                        showSelectedImage(result.getData().getData());
                     }
                 });
     }
@@ -129,7 +141,6 @@ public class MintActivity extends AppCompatActivity {
         btn_mint = findViewById(R.id.btn_mint);
         uploadView = findViewById(R.id.uploadIcon);
         edt_gas = findViewById(R.id.edt_gas);
-        warning = findViewById(R.id.warning);
     }
 
     private void intEvent() {
@@ -144,12 +155,8 @@ public class MintActivity extends AppCompatActivity {
         });
 
         btn_mint.setOnClickListener(v -> {
-            String nftname = edt_nft_name.getText().toString();
+            String nftname = edt_nft_name.getText().toString().trim();
             String sharesStr = edt_shares.getText().toString();
-//            if (hasImage == 0) {
-//                Toast.makeText(this, "请先上传图片", Toast.LENGTH_SHORT).show();
-//                return;
-//            }
             if (nftname.isEmpty()) {
                 edt_nft_name.setError(getString(R.string.mint_error_required_field));
                 edt_nft_name.requestFocus();
@@ -181,34 +188,53 @@ public class MintActivity extends AppCompatActivity {
             }
 
 
-            try {
-                String base64Image;
-                if (hasImage == 1) {
-                    InputStream in = getContentResolver().openInputStream(imageUri);
-                    BitmapFactory.Options options = new BitmapFactory.Options();
-                    options.inSampleSize = 4; // Directly reduce 4 times
-                    Bitmap bitmap = BitmapFactory.decodeStream(in, null, options);
-                    in.close();
-                    ByteArrayOutputStream out = new ByteArrayOutputStream();
-                    int quality = 70;
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out);
-                    while (out.toByteArray().length > 200 * 1024 && quality > 50) {
-                        out.reset();
-                        quality -= 10;
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out);
-                    }
-                    byte[] imageBytes = out.toByteArray();
-                    base64Image = Base64.encodeToString(imageBytes, Base64.NO_WRAP);
-                } else {
-                    base64Image = "123";
-                }
-                BigInteger share = new BigInteger(sharesStr);
-                String data = ABIUtils.encodeMint(nftname, base64Image, share);
-                sendMintTransaction(data, BigInteger.TEN, edt_gas.getText().toString());
-            } catch (Exception e) {
-                Toast.makeText(this, " " + e.getMessage(), Toast.LENGTH_LONG).show();
+            if (imageUri == null) {
+                Toast.makeText(this, R.string.nft_mint_select_image, Toast.LENGTH_SHORT).show();
+                return;
             }
+            prepareMint(nftname, new BigInteger(sharesStr), edt_gas.getText().toString().trim(), imageUri);
         });
+    }
+
+    private Bitmap loadImage(Uri uri) throws IOException {
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = 4;
+        try (InputStream stream = getContentResolver().openInputStream(uri)) {
+            Bitmap bitmap = BitmapFactory.decodeStream(stream, null, options);
+            if (bitmap == null) {
+                throw new IOException("Unable to decode NFT image");
+            }
+            return bitmap;
+        }
+    }
+
+    private byte[] encodeImage(Uri selectedImage) throws IOException {
+        Bitmap source = loadImage(selectedImage);
+        Bitmap thumbnail = source;
+        try {
+            int edge = Math.max(source.getWidth(), source.getHeight());
+            if (edge > MAX_PREVIEW_EDGE) {
+                thumbnail = Bitmap.createScaledBitmap(source,
+                        Math.max(1, source.getWidth() * MAX_PREVIEW_EDGE / edge),
+                        Math.max(1, source.getHeight() * MAX_PREVIEW_EDGE / edge), true);
+            }
+            ByteArrayOutputStream image = new ByteArrayOutputStream();
+            for (int quality = 75; quality >= 25; quality -= 10) {
+                image.reset();
+                if (!thumbnail.compress(Bitmap.CompressFormat.JPEG, quality, image)) {
+                    throw new IOException("Unable to encode NFT image");
+                }
+                if (image.size() <= MAX_INLINE_IMAGE_BYTES) {
+                    return image.toByteArray();
+                }
+            }
+            throw new IOException("NFT thumbnail is too large");
+        } finally {
+            if (thumbnail != source) {
+                thumbnail.recycle();
+            }
+            source.recycle();
+        }
     }
 
     private void handleCameraClick() {
@@ -239,9 +265,9 @@ public class MintActivity extends AppCompatActivity {
     private void startCamera() {
         try {
             File photoFile = createImageFile();
-            imageUri = FileProvider.getUriForFile(this, "com.example.brokerfi.fileprovider", photoFile);
+            cameraOutputUri = FileProvider.getUriForFile(this, "com.example.brokerfi.fileprovider", photoFile);
             Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-            cameraIntent.putExtra(MediaStore.EXTRA_OUTPUT, imageUri);
+            cameraIntent.putExtra(MediaStore.EXTRA_OUTPUT, cameraOutputUri);
             cameraLauncher.launch(cameraIntent);
         } catch (IOException e) {
             Toast.makeText(this, R.string.mint_toast_create_file_failed, Toast.LENGTH_SHORT).show();
@@ -281,26 +307,16 @@ public class MintActivity extends AppCompatActivity {
         }
     }
 
-    private void handleCameraImage() {
-        try {
-            Bitmap bitmap = MediaStore.Images.Media.getBitmap(getContentResolver(), imageUri);
-            uploadView.setImageBitmap(bitmap);
-            hasImage = 1;
-        } catch (IOException e) {
+    private void showSelectedImage(Uri uri) {
+        if (uri == null) {
             Toast.makeText(this, R.string.mint_toast_load_image_failed, Toast.LENGTH_SHORT).show();
+            return;
         }
-    }
-
-    private void handleGalleryImage(Intent data) {
-        if (data != null && data.getData() != null) {
-            imageUri = data.getData();
-            try {
-                Bitmap bitmap = MediaStore.Images.Media.getBitmap(getContentResolver(), imageUri);
-                uploadView.setImageBitmap(bitmap);
-                hasImage = 1;
-            } catch (IOException e) {
-                Toast.makeText(this, R.string.mint_toast_load_image_failed, Toast.LENGTH_SHORT).show();
-            }
+        try {
+            uploadView.setImageBitmap(loadImage(uri));
+            imageUri = uri;
+        } catch (IOException | SecurityException e) {
+            Toast.makeText(this, R.string.mint_toast_load_image_failed, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -311,111 +327,43 @@ public class MintActivity extends AppCompatActivity {
         return File.createTempFile(fileName, ".jpg", storageDir);
     }
 
-    private void sendMintTransaction(String data, BigInteger value, String gas) {
+    private void prepareMint(String name, BigInteger shares, String gas, Uri selectedImage) {
+        if (!NftMarketplaceClient.isConfigured()) {
+            Toast.makeText(this, R.string.nft_market_unavailable, Toast.LENGTH_LONG).show();
+            return;
+        }
+        BigInteger gasLimit;
         try {
-            String privatekey = StorageUtil.getCurrentPrivatekey(this);
-            if (privatekey == null) {
-                runOnUiThread(() ->
-                        Toast.makeText(MintActivity.this,
-                                R.string.mint_toast_mint_failed,
-                                Toast.LENGTH_LONG).show()
-                );
-                return;
+            gasLimit = gas.isEmpty() ? null : new BigInteger(gas);
+            if (gasLimit != null && (gasLimit.signum() <= 0 || gasLimit.bitLength() > 256)) {
+                throw new NumberFormatException("Invalid gas limit");
             }
-            String result = MyUtil.sendethtx2(data, privatekey, gas);
-            if (result == null) {
-                runOnUiThread(() -> {
-                            Toast.makeText(MintActivity.this,
-                                    R.string.mint_error_empty_server_response,
-                                    Toast.LENGTH_LONG).show();
+        } catch (NumberFormatException e) {
+            edt_gas.setError(getString(R.string.buy_nfts_error_1));
+            return;
+        }
 
-                        warning.setText(R.string.mint_error_empty_server_response);
-
-                        }
-                );
-                return;
-            }
+        btn_mint.setEnabled(false);
+        new Thread(() -> {
             try {
-                if (result.trim().startsWith("{")) {
-                    JSONObject response = new JSONObject(result);
-                    if (response.has("error")) {
-                        String error = response.getString("error");
-                        Toast.makeText(MintActivity.this,
-                                MintActivity.this.getString(R.string.mint_toast_mint_failed_message_prefix) + " " + error,
-                                Toast.LENGTH_LONG).show();
-                        runOnUiThread(() -> {
-                            warning.setText(error);
-                        });
-
-                    } else {
-                        String txHash = response.getString("result");
-                        checkTransactionStatus(txHash);
-                    }
-                } else {
-                    runOnUiThread(() -> {
-                                Toast.makeText(MintActivity.this,
-                                        MintActivity.this.getString(R.string.buy_nfts_toast_7) + " " + result,
-                                        Toast.LENGTH_LONG).show();
-
-                                warning.setText(result);
-                            }
-                    );
-                }
-            } catch (JSONException e) {
-                e.printStackTrace();
-                runOnUiThread(() ->
-                        Toast.makeText(MintActivity.this,
-                                R.string.buy_nfts_toast_11,
-                                Toast.LENGTH_LONG).show()
-                );
+                byte[] image = encodeImage(selectedImage);
+                String uri = NftMetadata.prepareUri(name, image);
+                String data = NftAbi.mint(uri, shares);
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    btn_mint.setEnabled(true);
+                    NftTransaction.send(this, NftMarketplaceClient.Target.COLLECTION, data, BigInteger.ZERO,
+                            gasLimit, R.string.mint_nft, getString(R.string.nft_mint_review, name, shares.toString()),
+                            R.string.mint_toast_mint_successful, R.string.mint_toast_mint_failed,
+                            () -> startActivity(new Intent(this, CongratulationsMintActivity.class)), btn_mint);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    btn_mint.setEnabled(true);
+                    Toast.makeText(this, R.string.nft_mint_metadata_failed, Toast.LENGTH_LONG).show();
+                });
             }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            Toast.makeText(this, R.string.mint_toast_transaction_request_failed, Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void checkTransactionStatus(String txHash) {
-        if (txHash.startsWith("0x")) {
-            txHash = txHash.substring(2);
-        }
-        try {
-            JSONArray params = new JSONArray();
-            params.put(txHash);
-            String result = MyUtil.getTransactionReceipt(txHash, StorageUtil.getCurrentPrivatekey(this));
-            if (result == null) {
-                runOnUiThread(() ->
-                        Toast.makeText(MintActivity.this, R.string.buy_nfts_toast_4, Toast.LENGTH_SHORT).show()
-                );
-                return;
-            }
-            JSONObject response = new JSONObject(result);
-            JSONObject receipt = response.optJSONObject("result");
-
-            if (receipt != null) {
-                String status = receipt.optString("status", "0x0");
-                if ("0x1".equals(status)) {
-                    runOnUiThread(() -> {
-                        Toast.makeText(MintActivity.this, R.string.mint_toast_mint_successful, Toast.LENGTH_SHORT).show();
-                        Intent intent = new Intent();
-                        intent.setClass(MintActivity.this, CongratulationsMintActivity.class);
-                        //jump
-                        startActivity(intent);
-                    });
-                } else {
-                    runOnUiThread(() ->
-                            Toast.makeText(MintActivity.this, R.string.buy_nfts_toast_4, Toast.LENGTH_SHORT).show()
-                    );
-                }
-            } else {
-                // The transaction has not yet been uploaded to the chain, continue polling.
-                String finalTxHash = txHash;
-                new Handler().postDelayed(() -> checkTransactionStatus(finalTxHash), 2000);
-            }
-        } catch (JSONException e) {
-            e.printStackTrace();
-            Toast.makeText(this, R.string.buy_nfts_toast_15, Toast.LENGTH_SHORT).show();
-        }
+        }).start();
     }
 }
