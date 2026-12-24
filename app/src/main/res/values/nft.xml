@@ -2,7 +2,8 @@
 <resources>
     <item type="id" name="nft_recipient_address" />
     <item type="id" name="nft_transfer_quantity" />
-    <string name="nft_tx_quote">Transaction value %1$s BKC\nMaximum network fee %2$s BKC</string>
+    <string name="nft_tx_payment">Payment %1$s BKC</string>
+    <string name="nft_tx_max_fee">Maximum network fee %1$s BKC</string>
     <string name="nft_tx_confirm">Confirm</string>
     <string name="nft_tx_success_with_fee">%1$s\nNetwork fee %2$s BKC</string>
     <string name="nft_tx_estimate_failed">Unable to estimate this NFT transaction. Check the network, inputs and balance.</string>

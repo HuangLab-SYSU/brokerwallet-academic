@@ -17,9 +17,11 @@ import org.web3j.crypto.RawTransaction;
 import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.DefaultBlockParameter;
 import org.web3j.protocol.core.DefaultBlockParameterName;
+import org.web3j.protocol.core.Request;
 import org.web3j.protocol.core.Response;
 import org.web3j.protocol.core.methods.request.EthFilter;
 import org.web3j.protocol.core.methods.request.Transaction;
+import org.web3j.protocol.core.methods.response.EthCall;
 import org.web3j.protocol.core.methods.response.EthLog;
 import org.web3j.protocol.core.methods.response.Log;
 import org.web3j.protocol.core.methods.response.TransactionReceipt;
@@ -54,6 +56,7 @@ public final class NftMarketplaceClient implements AutoCloseable {
     private static final String ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
     private static final BigInteger LOG_WINDOW = BigInteger.valueOf(2_000);
     private static final int BALANCE_BATCH = 100;
+    private static final int ORDER_BATCH = 20;
     private static final int BKC_DECIMALS = 18;
 
     private final Web3j rpc;
@@ -89,8 +92,10 @@ public final class NftMarketplaceClient implements AutoCloseable {
     }
 
     boolean isApproved(String owner) throws Exception {
-        requireMarket();
-        return valueOf(read(collection(), NftAbi.approved(owner, market)), 0);
+        NftReadBatch reads = new NftReadBatch(rpc);
+        long collection = reads.add(call(market, NftAbi.collection()));
+        requireMarket(reads);
+        return valueOf(read(collectionAddress(reads.get(collection)), NftAbi.approved(owner, market)), 0);
     }
 
     String marketAddress() {
@@ -108,9 +113,13 @@ public final class NftMarketplaceClient implements AutoCloseable {
     }
 
     Inventory inventory(String owner) throws Exception {
-        requireMarket();
-        String token = collection();
-        BigInteger end = rpc.ethBlockNumber().send().getBlockNumber();
+        NftReadBatch reads = new NftReadBatch(rpc);
+        long collection = reads.add(call(market, NftAbi.collection()));
+        long block = reads.add(rpc.ethBlockNumber());
+        long proceeds = reads.add(call(market, NftAbi.proceeds(owner)));
+        requireMarket(reads);
+        String token = collectionAddress(reads.get(collection));
+        BigInteger end = Numeric.decodeQuantity(reads.get(block));
         Set<BigInteger> ids = new LinkedHashSet<>();
         String ownerTopic = Numeric.toHexStringWithPrefixZeroPadded(Numeric.toBigInt(owner), 64);
         for (BigInteger start = firstBlock(); start.compareTo(end) <= 0; start = start.add(LOG_WINDOW)) {
@@ -161,13 +170,16 @@ public final class NftMarketplaceClient implements AutoCloseable {
             }
         }
         items.addAll(listings(owner, token, end, metadata, true));
-        return new Inventory(items, valueOf(read(market, NftAbi.proceeds(owner)), 0));
+        return new Inventory(items, valueOf(decode(NftAbi.proceeds(owner), reads.get(proceeds)), 0));
     }
 
     List<NFT> marketListings(String buyer) throws Exception {
-        requireMarket();
-        return listings(buyer, collection(), rpc.ethBlockNumber().send().getBlockNumber(),
-                new HashMap<>(), false);
+        NftReadBatch reads = new NftReadBatch(rpc);
+        long collection = reads.add(call(market, NftAbi.collection()));
+        long block = reads.add(rpc.ethBlockNumber());
+        requireMarket(reads);
+        return listings(buyer, collectionAddress(reads.get(collection)),
+                Numeric.decodeQuantity(reads.get(block)), new HashMap<>(), false);
     }
 
     private List<NFT> listings(String account, String token, BigInteger end,
@@ -188,13 +200,24 @@ public final class NftMarketplaceClient implements AutoCloseable {
                 orders.add(Numeric.toBigInt(log.getTopics().get(1)));
             }
         }
-        for (BigInteger order : orders) {
-            List<Type> listing = read(market, NftAbi.listing(order));
-            String seller = valueOf(listing, 0);
-            BigInteger quantity = valueOf(listing, 2);
-            if (quantity.signum() > 0 && own == account.equalsIgnoreCase(seller)) {
-                items.add(item(token, metadata, valueOf(listing, 1), seller,
-                        quantity, valueOf(listing, 3), true, order));
+        List<BigInteger> ids = new ArrayList<>(orders);
+        for (int start = 0; start < ids.size(); start += ORDER_BATCH) {
+            List<BigInteger> page = ids.subList(start, Math.min(ids.size(), start + ORDER_BATCH));
+            NftReadBatch reads = new NftReadBatch(rpc);
+            long[] requests = new long[page.size()];
+            for (int i = 0; i < page.size(); i++) {
+                requests[i] = reads.add(call(market, NftAbi.listing(page.get(i))));
+            }
+            reads.send();
+            for (int i = 0; i < page.size(); i++) {
+                BigInteger order = page.get(i);
+                List<Type> listing = decode(NftAbi.listing(order), reads.get(requests[i]));
+                String seller = valueOf(listing, 0);
+                BigInteger quantity = valueOf(listing, 2);
+                if (quantity.signum() > 0 && own == account.equalsIgnoreCase(seller)) {
+                    items.add(item(token, metadata, valueOf(listing, 1), seller,
+                            quantity, valueOf(listing, 3), true, order));
+                }
             }
         }
         return items;
@@ -236,17 +259,24 @@ public final class NftMarketplaceClient implements AutoCloseable {
         return (T) values.get(index).getValue();
     }
 
-    private String collection() throws Exception {
-        String token = valueOf(read(market, NftAbi.collection()), 0);
+    private String collectionAddress(String result) {
+        String token = valueOf(decode(NftAbi.collection(), result), 0);
         if (!validRecipient(token)) {
             throw new IllegalStateException("NFT collection address is invalid");
         }
         return token;
     }
 
-    private List<Type> read(String address, Function function) throws Exception {
+    private Request<?, EthCall> call(String address, Function function) {
         Transaction call = Transaction.createEthCallTransaction(null, address, FunctionEncoder.encode(function));
-        String encoded = requireResult(rpc.ethCall(call, DefaultBlockParameterName.LATEST).send());
+        return rpc.ethCall(call, DefaultBlockParameterName.LATEST);
+    }
+
+    private List<Type> read(String address, Function function) throws Exception {
+        return decode(function, requireResult(call(address, function).send()));
+    }
+
+    private static List<Type> decode(Function function, String encoded) {
         List<Type> values = FunctionReturnDecoder.decode(encoded, function.getOutputParameters());
         if (values.size() != function.getOutputParameters().size()) {
             throw new IllegalStateException("Unexpected " + function.getName() + " result");
@@ -269,9 +299,13 @@ public final class NftMarketplaceClient implements AutoCloseable {
     }
 
     Quote quote(String owner, Target target, String data, BigInteger value, BigInteger gasLimit) throws Exception {
-        requireMarket();
-        String address = target == Target.COLLECTION ? collection() : market;
-        BigInteger gasPrice = Numeric.decodeQuantity(requireResult(rpc.ethGasPrice().send()));
+        NftReadBatch reads = new NftReadBatch(rpc);
+        long price = reads.add(rpc.ethGasPrice());
+        boolean useCollection = target == Target.COLLECTION;
+        long collection = useCollection ? reads.add(call(market, NftAbi.collection())) : -1;
+        requireMarket(reads);
+        String address = useCollection ? collectionAddress(reads.get(collection)) : market;
+        BigInteger gasPrice = Numeric.decodeQuantity(reads.get(price));
         Transaction call = Transaction.createFunctionCallTransaction(owner,
                 null, gasPrice, null, address, value, data);
         BigInteger estimate = Numeric.decodeQuantity(requireResult(rpc.ethEstimateGas(call).send()));
@@ -288,7 +322,7 @@ public final class NftMarketplaceClient implements AutoCloseable {
     }
 
     String submit(String privateKey, String data, Quote quote) throws Exception {
-        requireMarket();
+        requireMarket(new NftReadBatch(rpc));
         RawTransactionManager manager = new RawTransactionManager(rpc, Credentials.create(privateKey), chainId);
         if (chainId != ChainConfig.LOCAL_CHAIN_ID) {
             return requireResult(manager.sendTransaction(
@@ -336,15 +370,18 @@ public final class NftMarketplaceClient implements AutoCloseable {
         return null;
     }
 
-    private void requireMarket() throws Exception {
+    private void requireMarket(NftReadBatch reads) throws Exception {
         if (market.isEmpty()) {
             throw new IllegalStateException("The NFT market contract is not configured");
         }
-        BigInteger network = Numeric.decodeQuantity(requireResult(rpc.ethChainId().send()));
+        long chain = reads.add(rpc.ethChainId());
+        long bytecode = reads.add(rpc.ethGetCode(market, DefaultBlockParameterName.LATEST));
+        reads.send();
+        BigInteger network = Numeric.decodeQuantity(reads.get(chain));
         if (!BigInteger.valueOf(chainId).equals(network)) {
             throw new IllegalStateException("The NFT market is on a different network");
         }
-        String code = requireResult(rpc.ethGetCode(market, DefaultBlockParameterName.LATEST).send());
+        String code = reads.get(bytecode);
         if ("0x".equalsIgnoreCase(code)) {
             throw new IllegalStateException("The NFT market contract is unavailable");
         }

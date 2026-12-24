@@ -1,5 +1,6 @@
 package com.example.brokerfi.nft;
 
+import android.content.Context;
 import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
@@ -40,9 +41,7 @@ final class NftTransaction {
                     if (!active(activity)) {
                         return;
                     }
-                    String amounts = activity.getString(R.string.nft_tx_quote,
-                            NftMarketplaceClient.formatBkc(quote.value),
-                            NftMarketplaceClient.formatBkc(quote.gasPrice.multiply(quote.gasLimit)));
+                    String amounts = formatAmounts(activity, quote);
                     String message = detail.isEmpty() ? amounts : detail + "\n\n" + amounts;
                     new AlertDialog.Builder(activity).setTitle(title)
                             .setMessage(message)
@@ -64,6 +63,14 @@ final class NftTransaction {
                 });
             }
         }).start();
+    }
+
+    static String formatAmounts(Context context, NftMarketplaceClient.Quote quote) {
+        String fee = context.getString(R.string.nft_tx_max_fee,
+                NftMarketplaceClient.formatBkc(quote.gasPrice.multiply(quote.gasLimit)));
+        if (quote.value.signum() == 0) return fee;
+        return context.getString(R.string.nft_tx_payment, NftMarketplaceClient.formatBkc(quote.value))
+                + "\n" + fee;
     }
 
     private static void broadcast(AppCompatActivity activity, String privateKey, String data,
