@@ -136,7 +136,7 @@ public class SelectAccountActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         IntentResult intentResult = IntentIntegrator.parseActivityResult(
                 requestCode, resultCode, data);
-        if (intentResult.getContents() != null) {
+        if (intentResult != null && intentResult.getContents() != null) {
             Intent intent = new Intent(this, SendActivity.class);
             intent.putExtra("scannedData", intentResult.getContents());
             startActivity(intent);
