@@ -15,8 +15,8 @@ android {
         applicationId = "com.example.brokerfi"
         minSdk = 21
         targetSdk = 33
-        versionCode = 1
-        versionName = "2.0.5"
+        versionCode = 3
+        versionName = "2.0.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
