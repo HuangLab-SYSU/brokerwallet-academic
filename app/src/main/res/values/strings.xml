@@ -458,7 +458,8 @@
     <string name="activity_mint_nft_shares">NFT shares</string>
     <string name="activity_mint_shared_nft_shares">Create shared NFT:\nEnter shares (1=sole owner, &gt;1 splits to X shares)</string>
     <string name="activity_mint_fractional_ownership">*This platform implements \'fractional NFT ownership\':\n- Divide NFTs into multiple shares\n- Enable multi-user co-ownership\n- Allow per-batch pricing</string>
-    <string name="activity_mint_gas_limit">Gas Limit</string>
+    <string name="activity_mint_gas_limit">Gas limit (optional)</string>
+    <string name="nft_mint_gas_automatic">Automatic</string>
     <string name="activity_mint_mint">Mint</string>
 
     <string name="activity_mint_cancel">Cancel</string>
@@ -959,7 +960,10 @@
     <string name="broker_toast_broker_2">Broker application failed. Please try again later.</string>
 
     <!-- Runtime text: app/src/main/java/com/example/brokerfi/xc/BuyNFTsActivity.java / Java运行时前端文本 -->
-    <string name="buy_nfts_total_gas_fee_included">Total (Gas fee included)</string>
+    <string name="nft_market_total_before_gas">Total before network gas</string>
+    <string name="nft_market_unavailable">The NFT market contract is not configured.</string>
+    <string name="nft_market_pending">Transaction submitted. Confirmation pending (%s).</string>
+    <string name="nft_market_load_failed">Could not load NFTs from the market contract.</string>
     <string name="buy_nfts_price_bkc">%s BKC</string>
     <string name="buy_nfts_price_placeholder">————————</string>
     <string name="buy_nfts_toast_select_nft_to_buy_first">🛒 Please select an NFT to buy first</string>
@@ -1089,6 +1093,7 @@
     <string name="mint_toast_album_permission">Permission is required to access the album</string>
     <string name="mint_toast_camera_permission">Permission is required to access the camera</string>
     <string name="mint_toast_load_image_failed">Failed to load image</string>
+    <string name="nft_mint_select_image">Select an image before minting</string>
     <string name="mint_toast_mint_failed">Minting failed</string>
     <string name="mint_toast_mint_failed_message_prefix">Minting failed:</string>
     <string name="mint_toast_transaction_request_failed">Transaction request failed</string>

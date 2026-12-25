@@ -2,7 +2,6 @@ package com.example.brokerfi.nft;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
@@ -25,19 +24,15 @@ import com.example.brokerfi.R;
 import com.example.brokerfi.nft.adapter.NFTAdapter;
 import com.example.brokerfi.main.menu.NavigationHelper;
 import com.example.brokerfi.nft.model.NFT;
-import com.example.brokerfi.core.network.ABIUtils;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
-import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import com.example.brokerfi.core.storage.StorageUtil;
-import com.example.brokerfi.core.util.MyUtil;
 import com.example.brokerfi.main.MainActivity;
 import com.example.brokerfi.send.SendActivity;
 
@@ -89,15 +84,12 @@ public class BuyNFTsActivity extends AppCompatActivity{
         // buy button
         btn_buy_nfts.setOnClickListener(view -> {
             NFT selected = adapter.getSelectedItem();
-            int position = adapter.getSelectedPosition();
 
-            if (adapter.getSelectedItem() == null) {
+            if (selected == null) {
                 Toast.makeText(this, R.string.buy_nfts_toast_select_nft_to_buy_first, Toast.LENGTH_SHORT).show();
                 return;
             }
 
-            // Execute purchase logic
-            // Create pop-up window
             AlertDialog dialog = new AlertDialog.Builder(this)
                     .setView(R.layout.dialog_confirm)
                     .create();
@@ -113,10 +105,11 @@ public class BuyNFTsActivity extends AppCompatActivity{
                 // Set reminder information
                 tv_title.setText(R.string.Buy);
                 // Modify label text
-                tvPriceLabel.setText(R.string.buy_nfts_total_gas_fee_included);
+                tvPriceLabel.setText(R.string.nft_market_total_before_gas);
 
                 // Show unit price and disable
-                et_price.setText(getString(R.string.buy_nfts_price_bkc, selected.getPrice().add(new BigInteger("20")).toString()));
+                et_price.setText(R.string.buy_nfts_price_placeholder);
+                btnConfirm.setEnabled(false);
                 et_price.setEnabled(false);
                 et_price.setTextColor(ContextCompat.getColor(this, R.color.grey_price_disable));
                 et_price.setBackgroundResource(R.drawable.custom_edittext_border_disabled); // Use a custom background
@@ -153,9 +146,9 @@ public class BuyNFTsActivity extends AppCompatActivity{
                                 Toast.makeText(BuyNFTsActivity.this, R.string.buy_nfts_toast_exceeds_shares, Toast.LENGTH_SHORT).show();
                                 return;
                             }
-                            BigInteger total = selected.getPrice().multiply(s)
-                                    .add(new BigInteger("20"));
-                            String displayText = getString(R.string.buy_nfts_price_bkc, total.toString());
+                            BigInteger total = selected.getPrice().multiply(s);
+                            String displayText = getString(R.string.buy_nfts_price_bkc,
+                                    NftMarketplaceClient.formatBkc(total));
                             et_price.setText(displayText);
                             btnConfirm.setEnabled(true);
 
@@ -179,12 +172,12 @@ public class BuyNFTsActivity extends AppCompatActivity{
 
                     try {
                         BigInteger shareValue = new BigInteger(s);
-                        BigInteger totalPrice = selected.getPrice().multiply(shareValue)
-                                .add(new BigInteger("20"));
-                        String data = ABIUtils.encodeBuy(selected.getListingId(),shareValue);
-                        BuyNFT(data,totalPrice);
-
-                        Toast.makeText(this, getString(R.string.buy_nfts_toast_3) + totalPrice + " " + getString(R.string.after_broker_bkc), Toast.LENGTH_SHORT).show();
+                        BigInteger totalPrice = selected.getPrice().multiply(shareValue);
+                        String data = NftAbi.buy(selected.getListingId(), shareValue);
+                        NftTransaction.send(this, NftMarketplaceClient.Target.MARKET, data, totalPrice, null,
+                                R.string.Buy, getString(R.string.nft_buy_detail, shareValue.toString(), selected.getName()),
+                                R.string.buy_nfts_toast_13, R.string.buy_nfts_toast_14,
+                                this::fetchListedNFTs, btn_buy_nfts);
                         adapter.clearSelection();
                         dialog.dismiss();
 
@@ -208,182 +201,41 @@ public class BuyNFTsActivity extends AppCompatActivity{
     }
 
     private void fetchListedNFTs() {
-        try {
-            String result = MyUtil.sendethcall(ABIUtils.encodeGetListedNFTs(), StorageUtil.getCurrentPrivatekey(this));
-            if(result == null) {
-                runOnUiThread(() -> Toast.makeText(BuyNFTsActivity.this, BuyNFTsActivity.this.getString(R.string.buy_nfts_toast_6) + " " , Toast.LENGTH_LONG).show());
-                return;
-            }
-            try {
-                if (result.trim().startsWith("{")) {
-                    JSONObject response = new JSONObject(result);
-                    if (response.has("error")) {
-                        Toast.makeText(BuyNFTsActivity.this,
-                                BuyNFTsActivity.this.getString(R.string.buy_nfts_toast_call) + " " + response.getString("error"),
-                                Toast.LENGTH_LONG).show();
-                    } else {
-                        String hexData = response.optString("result", "");
-                        if (hexData == null || hexData.trim().length() <= 2) {
-                            runOnUiThread(() -> Toast.makeText(BuyNFTsActivity.this,
-                                    R.string.buy_nfts_toast_no_nft_data, Toast.LENGTH_LONG).show());
-                            return;
-                        }
-                        ABIUtils.ListedNFTsResult nfts = ABIUtils.decodeGetListedNFTs(hexData);
-                        if (nfts == null || nfts.nftIds == null || nfts.nftIds.length == 0) {
-                            runOnUiThread(() -> Toast.makeText(BuyNFTsActivity.this,
-                                    R.string.buy_nfts_toast_no_nft_data, Toast.LENGTH_LONG).show());
-                            return;
-                        }
-                        int count = nfts.nftIds.length;
-                        if (nfts.addressList == null || nfts.names == null || nfts.images == null
-                                || nfts.sharesList == null || nfts.pricesList == null || nfts.listingIds == null
-                                || nfts.addressList.length < count || nfts.names.length < count
-                                || nfts.images.length < count || nfts.sharesList.length < count
-                                || nfts.pricesList.length < count || nfts.listingIds.length < count) {
-                            runOnUiThread(() -> Toast.makeText(BuyNFTsActivity.this,
-                                    R.string.buy_nfts_toast_8, Toast.LENGTH_LONG).show());
-                            return;
-                        }
-
-                        List<NFT> nftList = new ArrayList<>();
-                        for (int i = 0; i < count; i++) {
-                            NFT nft = new NFT(
-                                    nfts.nftIds[i],
-                                    nfts.addressList[i],
-                                    nfts.images[i], // Directly store Base64 image data
-                                    nfts.names[i],
-                                    nfts.sharesList[i],
-                                    nfts.pricesList[i],
-                                    true,
-                                    nfts.listingIds[i]
-                            );
-                            nftList.add(nft);
-                        }
-
-                        runOnUiThread(() -> {
-                            if (nftList.isEmpty()) {
-                                Toast.makeText(BuyNFTsActivity.this, R.string.buy_nfts_toast_no_nft_data, Toast.LENGTH_LONG).show();
-                            }
-                            NFTData.clear();
-                            NFTData.addAll(nftList);
-                            adapter.notifyDataSetChanged();
-                        });
-                    }
-                } else {
-                    // Handle non-JSON responses (such as 404)
-                    runOnUiThread(() ->
-                            Toast.makeText(BuyNFTsActivity.this,
-                                    BuyNFTsActivity.this.getString(R.string.buy_nfts_toast_7) + " " + result,
-                                    Toast.LENGTH_LONG).show()
-                    );
-                }
-            } catch (JSONException e) {
-                e.printStackTrace();
-                Log.e("NFT_FETCH", "响应格式错误", e);
-                runOnUiThread(() -> Toast.makeText(BuyNFTsActivity.this, BuyNFTsActivity.this.getString(R.string.buy_nfts_toast_8) + " " + e.getMessage(), Toast.LENGTH_LONG).show());
-            }
-
-        } catch (Exception e) {
-            runOnUiThread(() -> Toast.makeText(BuyNFTsActivity.this, BuyNFTsActivity.this.getString(R.string.buy_nfts_toast_9) + " " + e.getMessage(), Toast.LENGTH_LONG).show());
+        if (!NftMarketplaceClient.isConfigured()) {
+            Toast.makeText(this, R.string.nft_market_unavailable, Toast.LENGTH_LONG).show();
+            return;
         }
+        String owner = NftMarketplaceClient.account(StorageUtil.getCurrentPrivatekey(this));
+        new Thread(() -> {
+            try (NftMarketplaceClient client = new NftMarketplaceClient()) {
+                List<NFT> items = client.marketListings(owner);
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) {
+                        return;
+                    }
+                    adapter.clearSelection();
+                    NFTData.clear();
+                    NFTData.addAll(items);
+                    adapter.notifyDataSetChanged();
+                    if (items.isEmpty()) {
+                        Toast.makeText(this, R.string.buy_nfts_toast_no_nft_data, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } catch (Exception e) {
+                Log.w("BuyNFTsActivity", "NFT listings load failed", e);
+                runOnUiThread(() -> Toast.makeText(this, R.string.nft_market_load_failed,
+                        Toast.LENGTH_LONG).show());
+            }
+        }).start();
     }
 
-    private void BuyNFT(String data, BigInteger value) {
-        String unit="1000000000000000000";
-        BigInteger unitbigint = new BigInteger(unit);
-        value = value.multiply(unitbigint);
-        try {
-            String result = MyUtil.sendethtx(data, StorageUtil.getCurrentPrivatekey(this),value.toString(16));
-            if(result == null){
-                Toast.makeText(BuyNFTsActivity.this,R.string.buy_nfts_toast_transaction_failed,Toast.LENGTH_LONG).show();
-                return;
-            }
-            try {
-                // First check if it is valid JSON
-                if (result.trim().startsWith("{")) {
-                    JSONObject response = new JSONObject(result);
-                    if (response.has("error")) {
-                        Toast.makeText(BuyNFTsActivity.this,
-                                BuyNFTsActivity.this.getString(R.string.buy_nfts_toast_10) + " " + response.getString("error"),
-                                Toast.LENGTH_LONG).show();
-                        // Refresh market NFT information
-                        fetchListedNFTs();
-                    } else {
-                        String txHash = response.getString("result");
-                        checkTransactionStatus(txHash);
-                    }
-                } else {
-                    // Handle non-JSON responses (such as 404)
-                    runOnUiThread(() ->
-                            Toast.makeText(BuyNFTsActivity.this,
-                                    BuyNFTsActivity.this.getString(R.string.buy_nfts_toast_7) + " " + result,
-                                    Toast.LENGTH_LONG).show()
-                    );
-                }
-            } catch (JSONException e) {
-                e.printStackTrace();
-                // Handling invalid JSON
-                runOnUiThread(() ->
-                        Toast.makeText(BuyNFTsActivity.this,
-                                R.string.buy_nfts_toast_11,
-                                Toast.LENGTH_LONG).show()
-                );
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            Toast.makeText(this, R.string.buy_nfts_toast_12, Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void checkTransactionStatus(String txHash) {
-        try {
-            if(txHash.startsWith("0x")){
-                txHash = txHash.substring(2);
-            }
-            String result = MyUtil.getTransactionReceipt(txHash, StorageUtil.getCurrentPrivatekey(this));
-            if(result == null){
-                Toast.makeText(BuyNFTsActivity.this, R.string.buy_nfts_toast_checktransactionstatus, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            try {
-                JSONObject response = new JSONObject(result);
-                JSONObject receipt = response.optJSONObject("result");
-
-                if (receipt != null) {
-                    String status = receipt.optString("status", "0x0");
-                    if ("0x1".equals(status)) {
-                        runOnUiThread(() -> {
-                            Toast.makeText(BuyNFTsActivity.this, R.string.buy_nfts_toast_13, Toast.LENGTH_SHORT).show();
-                            // Refresh market NFT information
-                            fetchListedNFTs();
-                        });
-                    } else {
-                        runOnUiThread(() -> {
-                            Toast.makeText(BuyNFTsActivity.this, R.string.buy_nfts_toast_14, Toast.LENGTH_SHORT).show();
-                            // Refresh market NFT information
-                            fetchListedNFTs();
-                        });
-                    }
-                } else {
-                    // The transaction has not yet been uploaded to the chain, continue polling.
-                    String finalTxHash = txHash;
-                    new Handler().postDelayed(() -> checkTransactionStatus(finalTxHash), 2000);
-                }
-            } catch (JSONException e) {
-                e.printStackTrace();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            Toast.makeText(this, R.string.buy_nfts_toast_15, Toast.LENGTH_SHORT).show();
-        }
-    }
-
+    @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         IntentResult intentResult = IntentIntegrator.parseActivityResult(
                 requestCode,resultCode,data
         );
-        if (intentResult.getContents() != null){
+        if (intentResult != null && intentResult.getContents() != null){
             String scannedData = intentResult.getContents();
             Intent intent = new Intent(this,SendActivity.class);
             intent.putExtra("scannedData",scannedData);

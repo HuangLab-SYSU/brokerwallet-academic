@@ -2,6 +2,11 @@ plugins {
     id("com.android.application")
 }
 
+val localNftContract = providers.gradleProperty("localNftContract").orElse("").get()
+require(localNftContract.isEmpty() || localNftContract.matches(Regex("0x[0-9a-fA-F]{40}"))) {
+    "localNftContract must be an EVM contract address"
+}
+
 android {
     namespace = "com.example.brokerfi"
     compileSdk = 33
@@ -10,13 +15,20 @@ android {
         applicationId = "com.example.brokerfi"
         minSdk = 21
         targetSdk = 33
-        versionCode = 1
-        versionName = "2.0.5"
+        versionCode = 3
+        versionName = "2.0.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
+        buildConfigField("String", "LOCAL_NFT_CONTRACT", "\"\"")
+    }
+    buildFeatures {
+        buildConfig = true
     }
     buildTypes {
+        debug {
+            buildConfigField("String", "LOCAL_NFT_CONTRACT", "\"$localNftContract\"")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

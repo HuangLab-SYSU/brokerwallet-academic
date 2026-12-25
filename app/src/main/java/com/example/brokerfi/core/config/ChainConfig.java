@@ -18,6 +18,10 @@ public final class ChainConfig {
     // The main contract address is placed here, and the business code should no longer read from the Holder or local variables.
     public static final String MAIN_CONTRACT_ADDRESS =
             "0xF5c7A871DE8fa7A3393C528d57A519DcEB275f19";
+    // BrokerChain academic testnet (1051). Only debug builds can override this for local demos.
+    public static final String NFT_MARKETPLACE_ADDRESS =
+            "0x902add2169A33821459CA6eF668cB8D034a14eFd";
+    public static final long NFT_MARKET_DEPLOYMENT_BLOCK = 286987L;
 
     // The dash gateway goes to 443; the standard JSON-RPC node goes to 42515.
     public static final String DASH_GATEWAY_URL =
